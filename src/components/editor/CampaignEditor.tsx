@@ -4,14 +4,16 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import {
-  ArrowLeft, BarChart3, Check, Copy, Download, Eye, ImageUp, Laptop, Link2, Loader2, Lock, Palette, Plus, Rocket, Smartphone, Sparkles, Trash2, Type, Upload, Wand2, X, Archive,
+  ArrowLeft, BarChart3, Check, Copy, Download, Eraser, Eye, ImageUp, Laptop, Link2, Loader2, Lock, Palette, Plus, Rocket, RotateCcw, Smartphone, Sparkles, Trash2, Type, Upload, Wand2, X, Archive,
 } from "lucide-react";
 import { api, Badge, Button, cx, Field, Input, Segmented, Select, Switch, Textarea, useToast } from "../ui";
 import { FramePlacer } from "./FramePlacer";
 import { useFitBox } from "../useFitBox";
 import { TextEffectsPanel } from "./TextEffects";
 import { TemplateThumb } from "../TemplateThumb";
+import { AiFrameDesigner, type GeneratedFramePayload } from "./AiFrameDesigner";
 import { detectTransparentSlot, loadImage } from "@/lib/client/render";
+import { eraseSlotBackground } from "@/lib/client/cutout";
 import { extractPaletteFromImage } from "@/lib/client/palette";
 import { DEFAULT_DESIGN, TEXT_FX_DEFAULT, FONTS, TEMPLATE_PRESETS, TEMPLATES, type BgStyle, type CampaignPublic, type Design, type FontId, type FrameConfig, type TemplateId, type TextField, type Theme } from "@/lib/types";
 import type { Features } from "@/lib/features";
@@ -165,7 +167,7 @@ export function CampaignEditor({ initial, perms, appUrl, others = [] }: { initia
       <div className="grid gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:px-10 xl:grid-cols-[minmax(0,1fr)_520px]">
         <div className="min-w-0">
           <Segmented<Tab> value={tab} onChange={setTab} className="mb-5 w-full sm:w-auto" options={[{ value: "frame", label: "① Frame & bố cục" }, { value: "theme", label: "② Giao diện trang" }, { value: "share", label: "③ Chia sẻ" }]} />
-          {tab === "frame" && <FrameTab c={c} setConfig={setConfig} perms={perms} selected={selected} setSelected={setSelected} />}
+          {tab === "frame" && <FrameTab c={c} setConfig={setConfig} setTheme={setTheme} perms={perms} selected={selected} setSelected={setSelected} />}
           {tab === "theme" && <ThemeTab title={c.title} frameUrl={c.config.frameUrl} theme={c.theme} setTheme={setTheme} perms={perms} others={others} type={c.type} />}
           {tab === "share" && <ShareTab c={c} setC={setC} setTheme={setTheme} publicUrl={publicUrl} setStatus={setStatus} />}
         </div>
@@ -205,10 +207,31 @@ function PreviewFrame({ id, device, iframeRef, reloadKey }: { id: string; device
 }
 
 /* ---------------- Frame tab ---------------- */
-function FrameTab({ c, setConfig, perms, selected, setSelected }: { c: CampaignPublic; setConfig: (p: Partial<FrameConfig>) => void; perms: Features; selected: string | null; setSelected: (s: string | null) => void }) {
+function FrameTab({
+  c,
+  setConfig,
+  setTheme,
+  perms,
+  selected,
+  setSelected,
+}: {
+  c: CampaignPublic;
+  setConfig: (p: Partial<FrameConfig>) => void;
+  setTheme: (p: Partial<Theme>) => void;
+  perms: Features;
+  selected: string | null;
+  setSelected: (s: string | null) => void;
+}) {
   const cfg = c.config;
   const toast = useToast();
   const [uploading, setUploading] = useState(false);
+  const [designerOpen, setDesignerOpen] = useState(false);
+  const [needsCutout, setNeedsCutout] = useState(false);
+  const [cutMode, setCutMode] = useState<"smart" | "exact">("smart");
+  const [tolerance, setTolerance] = useState(36);
+  const [feather, setFeather] = useState(1);
+  const [cutting, setCutting] = useState(false);
+  const [undoFrameUrl, setUndoFrameUrl] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function applyFrame(url: string, auto = true) {
@@ -222,10 +245,14 @@ function FrameTab({ c, setConfig, perms, selected, setSelected }: { c: CampaignP
         const slot = detectTransparentSlot(img, W, H);
         if (slot) {
           next.photo = { ...cfg.photo, enabled: true, layer: "below", ...slot };
+          setNeedsCutout(false);
           toast("✨ Đã tự nhận diện vùng đặt ảnh trong suốt");
-        } else if (c.type === "avatar") {
-          next.photo = { ...cfg.photo, x: Math.round(W * 0.2), y: Math.round(H * 0.2), w: Math.round(W * 0.6), h: Math.round(H * 0.6), layer: "above" };
-          toast("Frame không có vùng trong suốt — hãy kéo khung ảnh vào vị trí mong muốn");
+        } else {
+          setNeedsCutout(true);
+          if (c.type === "avatar") {
+            next.photo = { ...cfg.photo, enabled: true, x: Math.round(W * 0.2), y: Math.round(H * 0.2), w: Math.round(W * 0.6), h: Math.round(H * 0.6), layer: "above" };
+          }
+          toast("Ảnh chưa có vùng trong suốt — bạn có thể dùng AI xoá nền vùng ảnh bên dưới");
         }
         // keep text fields inside new bounds
         next.texts = cfg.texts.map((t) => ({ ...t, x: Math.min(t.x, W - 20), y: Math.min(t.y, H - 20), maxWidth: Math.min(t.maxWidth, W) }));
@@ -241,11 +268,73 @@ function FrameTab({ c, setConfig, perms, selected, setSelected }: { c: CampaignP
     setUploading(true);
     try {
       const { url } = await uploadFile(f);
+      setUndoFrameUrl(null);
       await applyFrame(url);
     } catch (e) {
       toast((e as Error).message, "bad");
     } finally {
       setUploading(false);
+    }
+  }
+
+  async function runAiSlotCutout() {
+    if (!cfg.frameUrl) {
+      toast("Hãy tải ảnh frame lên trước", "bad");
+      return;
+    }
+    setCutting(true);
+    try {
+      const sourceUrl = undoFrameUrl ?? cfg.frameUrl;
+      const img = await loadImage(sourceUrl);
+      const blob = await eraseSlotBackground(img, cfg.width, cfg.height, cfg.photo, {
+        mode: cutMode,
+        tolerance,
+        feather,
+      });
+      const fd = new FormData();
+      fd.append("file", blob, `cutout-${Date.now()}.png`);
+      const { url } = await api<{ url: string }>("/api/upload", { method: "POST", body: fd });
+      if (!undoFrameUrl) setUndoFrameUrl(cfg.frameUrl);
+      setConfig({
+        frameUrl: url,
+        photo: { ...cfg.photo, enabled: true, layer: "below" },
+      });
+      setNeedsCutout(false);
+      toast("Đã xoá nền vùng ảnh thành công và chuyển ảnh khách ra phía sau khung!");
+    } catch (e) {
+      toast((e as Error).message || "Không thể xoá nền vùng ảnh", "bad");
+    } finally {
+      setCutting(false);
+    }
+  }
+
+  function restoreOriginalFrame() {
+    if (!undoFrameUrl) return;
+    setConfig({ frameUrl: undoFrameUrl });
+    setUndoFrameUrl(null);
+    toast("Đã khôi phục ảnh frame gốc");
+  }
+
+  function handleGeneratedFrame(payload: GeneratedFramePayload) {
+    setUndoFrameUrl(null);
+    setNeedsCutout(false);
+    const nextCfg: Partial<FrameConfig> = {
+      frameUrl: payload.url,
+      width: payload.width,
+      height: payload.height,
+      photo: payload.photo,
+    };
+    if (payload.texts.length > 0 && cfg.texts.length === 0) {
+      nextCfg.texts = payload.texts;
+    }
+    setConfig(nextCfg);
+    if (payload.palette.primary) {
+      setTheme({
+        primary: payload.palette.primary,
+        secondary: payload.palette.secondary,
+        background: payload.palette.background,
+        text: payload.palette.text,
+      });
     }
   }
 
@@ -269,14 +358,27 @@ function FrameTab({ c, setConfig, perms, selected, setSelected }: { c: CampaignP
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 className="font-semibold">File frame</h3>
-            <p className="text-sm text-ink-3">PNG nền trong suốt (khuyến nghị 1080×1080 cho avatar, 1080×1350 cho thiệp). Tối đa 10MB.</p>
+            <p className="text-sm text-ink-3">Hỗ trợ PNG, JPG, WebP (khuyến nghị 1080×1080 cho avatar, 1080×1350 cho thiệp). Nếu ảnh JPG chưa xoá nền ô trống, dùng AI đục lỗ bên dưới.</p>
           </div>
-          <Button onClick={() => fileRef.current?.click()} loading={uploading}><Upload className="size-4" /> Tải frame lên</Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={() => setDesignerOpen(true)}>
+              <Sparkles className="size-4 text-brand" /> Thiết kế bằng AI & Kho mẫu
+            </Button>
+            <Button onClick={() => fileRef.current?.click()} loading={uploading}><Upload className="size-4" /> Tải frame lên</Button>
+          </div>
           <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { onUpload(e.target.files?.[0]); e.target.value = ""; }} />
         </div>
+        {needsCutout && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-900">
+            <span>Ảnh tải lên chưa có ô trong suốt (ví dụ ảnh JPG hoặc ô trống chưa xoá nền). Kéo vùng ảnh vào đúng ô rồi bấm <b>AI xoá nền vùng chọn</b>.</span>
+            <Button size="sm" onClick={runAiSlotCutout} loading={cutting}>
+              <Eraser className="size-3.5" /> AI xoá nền ngay
+            </Button>
+          </div>
+        )}
         <div className="mt-4 flex gap-2 overflow-x-auto scrollbar-none">
           {SAMPLES.map((s) => (
-            <button key={s.url} onClick={() => applyFrame(s.url)} className={cx("shrink-0 rounded-xl border-2 p-1 text-center", cfg.frameUrl === s.url ? "border-brand" : "border-line")}>
+            <button key={s.url} onClick={() => { setUndoFrameUrl(null); applyFrame(s.url); }} className={cx("shrink-0 rounded-xl border-2 p-1 text-center", cfg.frameUrl === s.url ? "border-brand" : "border-line")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={s.url} alt="" className="checker h-16 w-16 rounded-lg object-contain" />
               <span className="mt-1 block text-[11px] font-medium text-ink-2">{s.label}</span>
@@ -284,6 +386,14 @@ function FrameTab({ c, setConfig, perms, selected, setSelected }: { c: CampaignP
           ))}
         </div>
       </section>
+
+      <AiFrameDesigner
+        open={designerOpen}
+        defaultType={c.type}
+        campaignTitle={c.title}
+        onClose={() => setDesignerOpen(false)}
+        onApply={handleGeneratedFrame}
+      />
 
       <section className="rounded-2xl border border-line bg-white p-5 shadow-soft">
         <div className="mb-3 flex items-center justify-between">
@@ -321,6 +431,68 @@ function FrameTab({ c, setConfig, perms, selected, setSelected }: { c: CampaignP
                       <Input type="number" value={Math.round(cfg.photo[k])} onChange={(e) => setConfig({ photo: { ...cfg.photo, [k]: Math.max(k === "w" || k === "h" ? 20 : -5000, +e.target.value || 0) } })} className="h-9 text-sm" />
                     </Field>
                   ))}
+                </div>
+
+                {/* AI Slot Background Eraser / Hole Punch */}
+                <div className="space-y-3 rounded-2xl border border-line bg-canvas p-4 sm:col-span-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+                        <Eraser className="size-4 text-brand" /> AI xoá nền vùng ảnh (Đục lỗ trong suốt)
+                      </div>
+                      <p className="mt-0.5 text-xs text-ink-3">
+                        Dùng khi ảnh tải lên là JPG hoặc có ô trống chưa xoá nền — AI sẽ đục lỗ trong suốt đúng vùng bạn chọn.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Field label="Chế độ xoá nền">
+                      <Segmented
+                        className="w-full"
+                        value={cutMode}
+                        onChange={setCutMode}
+                        options={[
+                          { value: "smart", label: "AI nhận diện nền ô" },
+                          { value: "exact", label: "Đục lỗ đúng hình" },
+                        ]}
+                      />
+                    </Field>
+                    {cutMode === "smart" ? (
+                      <Field label={`Độ nhạy xoá nền: ${tolerance}`} hint="Tăng nếu còn viền màu nhạt quanh ô">
+                        <input
+                          type="range"
+                          min={14}
+                          max={72}
+                          value={tolerance}
+                          onChange={(e) => setTolerance(+e.target.value)}
+                          className="mt-3 w-full"
+                        />
+                      </Field>
+                    ) : (
+                      <Field label={`Làm mềm viền: ${feather}px`} hint="0px = cắt sắc nét hoàn toàn">
+                        <input
+                          type="range"
+                          min={0}
+                          max={10}
+                          value={feather}
+                          onChange={(e) => setFeather(+e.target.value)}
+                          className="mt-3 w-full"
+                        />
+                      </Field>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <Button size="sm" onClick={runAiSlotCutout} loading={cutting} disabled={!cfg.frameUrl}>
+                      <Wand2 className="size-3.5" /> Xoá nền vùng đang chọn
+                    </Button>
+                    {undoFrameUrl && (
+                      <Button variant="secondary" size="sm" onClick={restoreOriginalFrame}>
+                        <RotateCcw className="size-3.5" /> Khôi phục ảnh gốc
+                      </Button>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
