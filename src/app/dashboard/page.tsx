@@ -18,21 +18,30 @@ export default async function Page() {
   return (
     <>
       <PageHeader
-        title={`Xin chào, ${u.name.split(" ").pop()} 👋`}
+        title={`Xin chào, ${u.name.split(" ").pop()}`}
         desc={`${campaigns.length}/${u.perms.maxCampaigns} chiến dịch · ${live} đang chạy`}
         actions={
-          <Link href="/dashboard/new" className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-medium text-white shadow-[0_6px_16px_-6px_rgb(255_90_31/.6)]">
+          <Link
+            href="/dashboard/new"
+            className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-medium text-white shadow-[0_1px_1px_rgb(0_0_0/.08),0_8px_20px_-8px_color-mix(in_oklab,var(--color-brand)_65%,transparent)] transition hover:bg-brand-600 active:scale-[.985]"
+          >
             <Plus className="size-4" /> Tạo chiến dịch
           </Link>
         }
       />
 
       {campaigns.length === 0 ? (
-        <div className="animate-in rounded-3xl border border-dashed border-line bg-white p-10 text-center">
-          <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-brand-50 text-brand"><Sparkles className="size-6" /></div>
-          <h2 className="mt-4 text-xl font-semibold">Bắt đầu chiến dịch đầu tiên</h2>
-          <p className="mx-auto mt-2 max-w-md text-ink-3">Tải frame avatar hoặc thiệp mời lên, chọn giao diện và gửi link cho mọi người. Mất khoảng 5 phút.</p>
-          <Link href="/dashboard/new" className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-ink px-5 text-sm font-medium text-white"><Plus className="size-4" /> Tạo ngay</Link>
+        <div className="relative animate-in rounded-[24px] border border-dashed border-line bg-white p-12 text-center shadow-soft">
+          <span aria-hidden className="pointer-events-none absolute left-4 top-4 size-3.5 border-l-[1.5px] border-t-[1.5px] border-ink/20" />
+          <span aria-hidden className="pointer-events-none absolute right-4 top-4 size-3.5 border-r-[1.5px] border-t-[1.5px] border-ink/20" />
+          <span aria-hidden className="pointer-events-none absolute bottom-4 left-4 size-3.5 border-b-[1.5px] border-l-[1.5px] border-ink/20" />
+          <span aria-hidden className="pointer-events-none absolute bottom-4 right-4 size-3.5 border-b-[1.5px] border-r-[1.5px] border-ink/20" />
+          <div className="mx-auto grid size-12 place-items-center rounded-xl border border-line bg-canvas text-brand"><Sparkles className="size-5" /></div>
+          <h2 className="mt-4 text-xl font-semibold tracking-[-0.015em] text-ink">Bắt đầu chiến dịch đầu tiên</h2>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-3">Tải frame avatar hoặc thiệp mời lên, chọn giao diện và gửi link cho mọi người. Mất khoảng 5 phút.</p>
+          <Link href="/dashboard/new" className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-ink px-5 text-sm font-medium text-white transition hover:bg-ink-2">
+            <Plus className="size-4" /> Tạo chiến dịch
+          </Link>
         </div>
       ) : (
         <>

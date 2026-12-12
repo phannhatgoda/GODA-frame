@@ -17,16 +17,16 @@ export function Button({ variant = "primary", size = "md", loading, className, c
       {...p}
       disabled={disabled || loading}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-all duration-150 select-none",
-        "active:scale-[.97] disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+        "inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl font-medium transition-all duration-150 select-none",
+        "active:scale-[.985] disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
         size === "sm" && "h-8 px-3 text-[13px]",
         size === "md" && "h-10 px-4 text-sm",
         size === "lg" && "h-12 px-6 text-[15px]",
-        variant === "primary" && "bg-brand text-white shadow-[0_6px_16px_-6px_rgb(255_90_31/.6)] hover:bg-brand-600",
-        variant === "dark" && "bg-ink text-white hover:bg-ink-2",
-        variant === "secondary" && "bg-white text-ink border border-line hover:border-ink-3/40 shadow-soft",
-        variant === "ghost" && "text-ink-2 hover:bg-black/5",
-        variant === "danger" && "bg-white text-bad border border-red-200 hover:bg-red-50",
+        variant === "primary" && "bg-brand text-white shadow-[0_1px_1px_rgb(0_0_0/.08),0_8px_20px_-8px_color-mix(in_oklab,var(--color-brand)_65%,transparent)] hover:bg-brand-600",
+        variant === "dark" && "bg-ink text-white shadow-[0_1px_2px_rgb(0_0_0/.12)] hover:bg-ink-2",
+        variant === "secondary" && "bg-white text-ink border border-line hover:border-ink-3/45 hover:bg-surface-2/40 shadow-[0_1px_2px_rgb(17_17_16/.04)]",
+        variant === "ghost" && "text-ink-2 hover:bg-ink/[0.045] hover:text-ink",
+        variant === "danger" && "bg-white text-bad border border-red-200/90 hover:bg-red-50/80 hover:border-red-300",
         className,
       )}
     >
@@ -41,8 +41,8 @@ export function Input({ className, ...p }: InputHTMLAttributes<HTMLInputElement>
     <input
       {...p}
       className={cx(
-        "h-11 w-full rounded-xl border border-line bg-white px-3.5 text-[15px] outline-none transition placeholder:text-ink-3/70",
-        "focus:border-brand focus:ring-4 focus:ring-brand/10",
+        "h-11 w-full rounded-xl border border-line bg-white px-3.5 text-[15px] text-ink outline-none transition placeholder:text-ink-3/65",
+        "hover:border-ink-3/40 focus:border-brand focus:ring-4 focus:ring-brand/12",
         className,
       )}
     />
@@ -54,8 +54,8 @@ export function Textarea({ className, ...p }: TextareaHTMLAttributes<HTMLTextAre
     <textarea
       {...p}
       className={cx(
-        "w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-[15px] outline-none transition placeholder:text-ink-3/70",
-        "focus:border-brand focus:ring-4 focus:ring-brand/10 resize-none",
+        "w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-[15px] text-ink outline-none transition placeholder:text-ink-3/65",
+        "hover:border-ink-3/40 focus:border-brand focus:ring-4 focus:ring-brand/12 resize-none",
         className,
       )}
     />
@@ -66,7 +66,7 @@ export function Select({ className, children, ...p }: SelectHTMLAttributes<HTMLS
   return (
     <select
       {...p}
-      className={cx("h-10 w-full rounded-xl border border-line bg-white px-3 text-sm outline-none focus:border-brand focus:ring-4 focus:ring-brand/10", className)}
+      className={cx("h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink outline-none transition hover:border-ink-3/40 focus:border-brand focus:ring-4 focus:ring-brand/12", className)}
     >
       {children}
     </select>
@@ -78,7 +78,7 @@ export function Field({ label, hint, children, className }: { label: string; hin
     <label className={cx("block", className)}>
       <span className="mb-1.5 block text-[13px] font-medium text-ink-2">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-xs text-ink-3">{hint}</span>}
+      {hint && <span className="mt-1.5 block text-xs text-ink-3">{hint}</span>}
     </label>
   );
 }
@@ -91,13 +91,13 @@ export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "ok" 
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold tracking-wide",
-        tone === "neutral" && "bg-stone-100 text-ink-2",
-        tone === "ok" && "bg-green-50 text-green-700",
-        tone === "warn" && "bg-amber-50 text-amber-700",
-        tone === "brand" && "bg-brand-50 text-brand-600",
-        tone === "bad" && "bg-red-50 text-red-700",
-        tone === "blue" && "bg-blue-50 text-blue-700",
+        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1 ring-inset",
+        tone === "neutral" && "bg-surface-2 text-ink-2 ring-line",
+        tone === "ok" && "bg-emerald-50/90 text-emerald-700 ring-emerald-200/70",
+        tone === "warn" && "bg-amber-50/90 text-amber-800 ring-amber-200/70",
+        tone === "brand" && "bg-brand-50 text-brand-600 ring-brand/20",
+        tone === "bad" && "bg-red-50/90 text-red-700 ring-red-200/70",
+        tone === "blue" && "bg-sky-50/90 text-sky-700 ring-sky-200/70",
       )}
     >
       {children}
@@ -114,26 +114,26 @@ export function Switch({ checked, onChange, disabled }: { checked: boolean; onCh
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cx(
-        "relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors disabled:opacity-40",
-        checked ? "bg-brand" : "bg-stone-300",
+        "relative inline-flex h-6 w-10 shrink-0 cursor-pointer items-center rounded-full transition-colors disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+        checked ? "bg-brand" : "bg-stone-300/90",
       )}
     >
-      <span className={cx("size-5 rounded-full bg-white shadow transition-transform", checked ? "translate-x-[18px]" : "translate-x-0.5")} />
+      <span className={cx("size-5 rounded-full bg-white shadow-sm transition-transform", checked ? "translate-x-[18px]" : "translate-x-0.5")} />
     </button>
   );
 }
 
 export function Segmented<T extends string>({ value, onChange, options, className }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; className?: string }) {
   return (
-    <div className={cx("inline-flex rounded-xl bg-stone-100 p-1", className)}>
+    <div className={cx("inline-flex rounded-xl bg-surface-2 p-1 ring-1 ring-inset ring-line/70", className)}>
       {options.map((o) => (
         <button
           type="button"
           key={o.value}
           onClick={() => onChange(o.value)}
           className={cx(
-            "flex-1 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-all whitespace-nowrap",
-            value === o.value ? "bg-white text-ink shadow-sm" : "text-ink-3 hover:text-ink",
+            "flex-1 cursor-pointer rounded-lg px-3 py-1.5 text-[13px] font-medium transition-all whitespace-nowrap",
+            value === o.value ? "bg-white text-ink shadow-[0_1px_2px_rgb(17_17_16/.08)]" : "text-ink-3 hover:text-ink",
           )}
         >
           {o.label}

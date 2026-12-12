@@ -1,8 +1,8 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
 
-const C_VIEW = "#2F5BEA";
-const C_DL = "#F2622B";
+const C_VIEW = "#3B5BDB";
+const C_DL = "var(--color-brand, #ff5a1f)";
 const fmt = (n: number) => n.toLocaleString("vi-VN");
 
 export function TrendChart({ data }: { data: { date: string; view: number; download: number }[] }) {
@@ -90,7 +90,7 @@ export function BarList({ items, empty = "Chưa có dữ liệu" }: { items: { l
             <span className="truncate text-ink-2">{i.label}</span>
             <span className="tabular-nums text-ink"><b>{fmt(i.value)}</b> <span className="text-ink-3">· {total ? Math.round((i.value / total) * 100) : 0}%</span></span>
           </div>
-          <div className="h-2 rounded-full bg-stone-100">
+          <div className="h-2 rounded-full bg-surface-2">
             <div className="h-2 rounded-full transition-all group-hover:opacity-80" style={{ width: `${(i.value / max) * 100}%`, background: C_VIEW }} />
           </div>
         </li>
@@ -105,10 +105,10 @@ export function HourBars({ hours }: { hours: number[] }) {
   return (
     <div>
       <div className="mb-2 h-4 text-xs text-ink-2">{h !== null ? <><b className="text-ink">{h}h–{h + 1}h</b>: {fmt(hours[h])} lượt tạo ảnh</> : "Rê chuột vào cột để xem chi tiết"}</div>
-      <div className="flex h-28 items-end gap-[2px]" onPointerLeave={() => setH(null)}>
+      <div className="flex h-28 items-end gap-[3px]" onPointerLeave={() => setH(null)}>
         {hours.map((v, i) => (
           <div key={i} className="flex h-full flex-1 items-end" onPointerEnter={() => setH(i)}>
-            <div className="w-full rounded-t-[4px] transition-opacity" style={{ height: `${Math.max(2, (v / max) * 100)}%`, background: C_DL, opacity: h === null || h === i ? 1 : 0.35 }} />
+            <div className="w-full rounded-t-[4px] transition-opacity" style={{ height: `${Math.max(3, (v / max) * 100)}%`, background: C_DL, opacity: h === null || h === i ? 1 : 0.3 }} />
           </div>
         ))}
       </div>
@@ -120,8 +120,8 @@ export function HourBars({ hours }: { hours: number[] }) {
 export function Stat({ label, value, sub, accent }: { label: string; value: string | number; sub?: string; accent?: boolean }) {
   return (
     <div className="rounded-2xl border border-line bg-white p-4 shadow-soft sm:p-5">
-      <div className="text-[13px] text-ink-3">{label}</div>
-      <div className={`mt-1 text-2xl font-bold tracking-tight tabular-nums sm:text-3xl ${accent ? "text-brand" : ""}`}>{typeof value === "number" ? fmt(value) : value}</div>
+      <div className="text-[13px] font-medium text-ink-3">{label}</div>
+      <div className={`mt-1.5 text-2xl font-bold tracking-[-0.03em] tabular-nums sm:text-[30px] ${accent ? "text-brand" : "text-ink"}`}>{typeof value === "number" ? fmt(value) : value}</div>
       {sub && <div className="mt-1 text-xs text-ink-3">{sub}</div>}
     </div>
   );
