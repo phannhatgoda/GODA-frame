@@ -1,6 +1,6 @@
 {
   "name": "goda-frame",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "description": "GODA Frame — nền tảng tạo frame avatar & thiệp mời cho doanh nghiệp",
   "scripts": {

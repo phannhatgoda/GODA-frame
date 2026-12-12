@@ -40,17 +40,17 @@ export const DEFAULT_SITE: SiteSettings = {
   home: {
     sections: [
       {
-        id: "hero", type: "hero", visible: true, badge: "Thuộc hệ sinh thái GODA.MEDIA",
+        id: "hero", type: "hero", visible: true, badge: "GODA.Frame v2 · Tự động hoá bằng AI",
         title: "Biến mỗi nhân viên thành đại sứ của sự kiện.", highlight: "đại sứ",
-        subtitle: "Tạo trang frame avatar & thiệp mời mang thương hiệu riêng trong 5 phút. Gửi một đường link — CBNV, khách mời tự tạo ảnh với AI và chia sẻ lên mạng xã hội.",
-        ctaPrimary: "Tạo chiến dịch đầu tiên", ctaSecondary: "Xem cách hoạt động", image: "",
+        subtitle: "Mô tả sự kiện bằng 1 câu — AI tự dựng trang frame avatar & thiệp mời mang thương hiệu riêng. Gửi một đường link để CBNV, khách mời tạo ảnh trong 10 giây.",
+        ctaPrimary: "Tạo chiến dịch với AI", ctaSecondary: "Trải nghiệm demo", image: "",
       },
       {
-        id: "how", type: "steps", visible: true, title: "",
+        id: "how", type: "steps", visible: true, title: "3 bước từ ý tưởng đến hàng nghìn ảnh đồng bộ",
         items: [
-          { title: "Tải frame lên", desc: "PNG nền trong suốt hoặc thiệp mời. Hệ thống tự phát hiện vùng đặt ảnh." },
-          { title: "Tuỳ biến trang", desc: "Chọn giao diện, màu, logo, nội dung. Xem trước trực tiếp trên điện thoại." },
-          { title: "Gửi link & đo lường", desc: "Khách tự tạo ảnh. Bạn theo dõi lượt dùng theo thời gian thực." },
+          { title: "Mô tả sự kiện & tải frame", desc: "AI tự dựng tiêu đề, bảng màu, hashtag hoặc tự phối màu trực tiếp từ file PNG frame của bạn." },
+          { title: "Tinh chỉnh 1 chạm với AI", desc: "Đổi phong cách, viết lại lời dẫn, thêm ô nhập tên có hiệu ứng chữ kiểu Canva và xem trước trực tiếp." },
+          { title: "Gửi link & đo lường", desc: "Khách tự tạo ảnh với AI căn mặt, tách nền ngay trên điện thoại. Theo dõi lượt lan toả theo thời gian thực." },
         ],
       },
       {

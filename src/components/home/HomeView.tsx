@@ -4,6 +4,8 @@ import {
   ArrowRight, BarChart3, Camera, Code2, Globe, Heart, Link2, Palette, ScanFace, ShieldCheck, Sparkles, Users, Wand2, Zap,
 } from "lucide-react";
 import { cx, Logo } from "@/components/ui";
+import { InteractiveDemo } from "./InteractiveDemo";
+import { UseCasesSection } from "./UseCasesSection";
 import type { FeatureIcon, HomeSection, SiteSettings } from "@/lib/siteTypes";
 
 export const ICONS: Record<FeatureIcon, typeof ScanFace> = {
@@ -60,7 +62,7 @@ export function HomeView({ site, loggedIn, editable, selected, scope = "platform
       {children}
     </section>
   );
-  const href = (primary: boolean) => (portal ? "#campaigns" : primary ? (loggedIn ? "/dashboard/new" : signupOpen ? "/register" : "/login") : "#how");
+  const href = (primary: boolean) => (portal ? "#campaigns" : primary ? (loggedIn ? "/dashboard/new" : signupOpen ? "/register" : "/login") : "#demo");
 
   return (
     <div className="min-h-dvh overflow-x-hidden bg-canvas text-ink">
@@ -70,7 +72,19 @@ export function HomeView({ site, loggedIn, editable, selected, scope = "platform
         className={cx("sticky top-0 z-30 border-b border-line/80 bg-canvas/85 backdrop-blur-xl", editable && "cursor-pointer hover:outline hover:outline-2 hover:outline-brand/60", editable && selected === "__brand" && "outline outline-2 outline-brand")}
       >
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-6">
-          <Logo brand={brand} />
+          <div className="flex items-center gap-6">
+            <Logo brand={brand} />
+            {!portal && (
+              <div className="hidden items-center gap-1 md:flex">
+                <a href="#demo" className="rounded-lg px-3 py-1.5 text-sm font-medium text-ink-2 transition hover:bg-ink/[0.045] hover:text-ink">
+                  Trải nghiệm demo
+                </a>
+                <a href="#how" className="rounded-lg px-3 py-1.5 text-sm font-medium text-ink-2 transition hover:bg-ink/[0.045] hover:text-ink">
+                  Cách hoạt động
+                </a>
+              </div>
+            )}
+          </div>
           <nav className="flex items-center gap-2">
             {portal ? (
               campaigns.length > 0 && (
@@ -101,131 +115,141 @@ export function HomeView({ site, loggedIn, editable, selected, scope = "platform
       {site.home.sections.filter((s) => s.visible).map((s) => {
         switch (s.type) {
           case "hero":
-            return wrap(
-              s,
-              <>
-                <div
-                  aria-hidden
-                  className="studio-grid pointer-events-none absolute inset-0 -z-10"
-                  style={{ maskImage: "radial-gradient(75% 65% at 50% 35%, black 35%, transparent 100%)", WebkitMaskImage: "radial-gradient(75% 65% at 50% 35%, black 35%, transparent 100%)" }}
-                />
-                <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-14 sm:px-6 lg:grid-cols-[1.12fr_0.88fr] lg:gap-16 lg:pb-24 lg:pt-20">
-                  <div className="animate-in">
-                    {s.badge && (
-                      <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1 text-xs font-medium text-ink-2 shadow-[0_1px_2px_rgb(17_17_16/.04)]">
-                        <span className="size-1.5 rounded-full bg-brand" />
-                        {s.badge}
-                      </span>
-                    )}
-                    <h1 className="mt-6 text-[38px] font-bold leading-[1.06] tracking-[-0.032em] text-ink sm:text-[52px] lg:text-[56px]">
-                      <Highlight text={s.title} word={s.highlight} />
-                    </h1>
-                    {s.subtitle && (
-                      <p className="mt-5 max-w-[46ch] text-[16.5px] leading-[1.65] text-ink-2 sm:text-[17.5px]">
-                        {s.subtitle}
-                      </p>
-                    )}
-                    <div className="mt-8 flex flex-wrap items-center gap-3">
-                      {s.ctaPrimary && (
-                        <Link
-                          href={href(true)}
-                          className="inline-flex h-12 items-center gap-2 rounded-xl bg-brand px-6 text-[15px] font-medium text-white shadow-[0_1px_1px_rgb(0_0_0/.08),0_10px_24px_-10px_color-mix(in_oklab,var(--color-brand)_68%,transparent)] transition hover:bg-brand-600 active:scale-[.985]"
-                        >
-                          {s.ctaPrimary} <ArrowRight className="size-4" />
-                        </Link>
-                      )}
-                      {s.ctaSecondary && (
-                        <a
-                          href={href(false)}
-                          className="inline-flex h-12 items-center rounded-xl border border-line bg-white px-5 text-[15px] font-medium text-ink shadow-[0_1px_2px_rgb(17_17_16/.04)] transition hover:border-ink-3/45 hover:bg-surface-2/40"
-                        >
-                          {s.ctaSecondary}
-                        </a>
-                      )}
-                    </div>
-                    <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line/80 pt-5 text-[13px] text-ink-3">
-                      <span className="flex items-center gap-2">
-                        <ShieldCheck className="size-4 text-ok" />
-                        {portal ? "Ảnh xử lý ngay trên máy bạn" : "Ảnh xử lý tại chỗ, không lưu server"}
-                      </span>
-                      <span className="flex items-center gap-2">
-                        <Users className="size-4 text-ink-2" />
-                        Mở bằng link, không cần cài app
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="relative mx-auto w-full max-w-[430px] animate-pop">
-                    {s.image || (portal && campaigns[0]) ? (
-                      <div className="relative rounded-[28px] border border-line bg-white p-3 shadow-lift">
-                        <ViewfinderCorners className="border-ink/20" />
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={s.image || campaigns[0].image} alt="" className="w-full rounded-[20px] bg-surface-2 object-cover" />
-                      </div>
-                    ) : (
-                      <div className="relative rounded-[28px] border border-line bg-white p-4 shadow-lift">
-                        <div className="flex items-center justify-between gap-2 pb-3.5">
-                          <div className="flex items-center gap-2 rounded-full border border-line bg-canvas px-3 py-1 text-[11.5px] font-medium text-ink-2">
-                            <span className="size-1.5 rounded-full bg-ok" />
-                            <span>frame.congty.vn/year-end-2026</span>
-                          </div>
-                          <span className="grid size-7 place-items-center rounded-full border border-line bg-canvas text-ink-3">
-                            <Link2 className="size-3.5" />
+            return (
+              <div key={s.id}>
+                {wrap(
+                  s,
+                  <>
+                    <div
+                      aria-hidden
+                      className="studio-grid pointer-events-none absolute inset-0 -z-10"
+                      style={{ maskImage: "radial-gradient(75% 65% at 50% 35%, black 35%, transparent 100%)", WebkitMaskImage: "radial-gradient(75% 65% at 50% 35%, black 35%, transparent 100%)" }}
+                    />
+                    <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-14 sm:px-6 lg:grid-cols-[1.12fr_0.88fr] lg:gap-16 lg:pb-24 lg:pt-20">
+                      <div className="animate-in">
+                        {s.badge && (
+                          <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1 text-xs font-medium text-ink-2 shadow-[0_1px_2px_rgb(17_17_16/.04)]">
+                            <span className="size-1.5 rounded-full bg-brand" />
+                            {s.badge}
+                          </span>
+                        )}
+                        <h1 className="mt-6 text-[38px] font-bold leading-[1.06] tracking-[-0.032em] text-ink sm:text-[52px] lg:text-[56px]">
+                          <Highlight text={s.title} word={s.highlight} />
+                        </h1>
+                        {s.subtitle && (
+                          <p className="mt-5 max-w-[46ch] text-[16.5px] leading-[1.65] text-ink-2 sm:text-[17.5px]">
+                            {s.subtitle}
+                          </p>
+                        )}
+                        <div className="mt-8 flex flex-wrap items-center gap-3">
+                          {s.ctaPrimary && (
+                            <Link
+                              href={href(true)}
+                              className="inline-flex h-12 items-center gap-2 rounded-xl bg-brand px-6 text-[15px] font-medium text-white shadow-[0_1px_1px_rgb(0_0_0/.08),0_10px_24px_-10px_color-mix(in_oklab,var(--color-brand)_68%,transparent)] transition hover:bg-brand-600 active:scale-[.985]"
+                            >
+                              {s.ctaPrimary} <ArrowRight className="size-4" />
+                            </Link>
+                          )}
+                          {s.ctaSecondary && (
+                            <a
+                              href={href(false)}
+                              className="inline-flex h-12 items-center rounded-xl border border-line bg-white px-5 text-[15px] font-medium text-ink shadow-[0_1px_2px_rgb(17_17_16/.04)] transition hover:border-ink-3/45 hover:bg-surface-2/40"
+                            >
+                              {s.ctaSecondary}
+                            </a>
+                          )}
+                        </div>
+                        <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line/80 pt-5 text-[13px] text-ink-3">
+                          <span className="flex items-center gap-2">
+                            <ShieldCheck className="size-4 text-ok" />
+                            {portal ? "Ảnh xử lý ngay trên máy bạn" : "Ảnh xử lý tại chỗ, không lưu server"}
+                          </span>
+                          <span className="flex items-center gap-2">
+                            <Users className="size-4 text-ink-2" />
+                            Mở bằng link, không cần cài app
                           </span>
                         </div>
-
-                        <div className="relative overflow-hidden rounded-[20px] border border-line-subtle bg-surface-2 p-6">
-                          <ViewfinderCorners className="border-ink/25" />
-                          <div className="relative mx-auto aspect-square w-[84%] overflow-hidden rounded-full bg-gradient-to-b from-stone-200 to-stone-300 shadow-[inset_0_2px_10px_rgb(17_17_16/.08)]">
-                            <div className="absolute inset-x-[21%] bottom-0 top-[46%] rounded-t-[48%] bg-gradient-to-b from-stone-400/90 to-stone-500" />
-                            <div className="absolute left-1/2 top-[17%] size-[32%] -translate-x-1/2 rounded-full bg-gradient-to-b from-stone-300 to-stone-400" />
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src="/samples/avatar-ring.svg" alt="Frame mẫu" className="absolute inset-0 size-full" />
-                          </div>
-                          <div className="mt-4 flex items-center justify-center gap-1.5 text-[11px] font-medium text-ink-3">
-                            <ScanFace className="size-3.5 text-brand" />
-                            <span>Tự động căn khuôn mặt 1:1</span>
-                          </div>
-                        </div>
-
-                        <div className="mt-3.5 grid grid-cols-3 gap-2 text-center text-[11.5px] font-medium text-ink-2">
-                          {[
-                            { icon: ScanFace, label: "Căn mặt AI" },
-                            { icon: Wand2, label: "Tách nền" },
-                            { icon: Sparkles, label: "Hiệu ứng chữ" },
-                          ].map((x) => (
-                            <span key={x.label} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-canvas px-2 py-2">
-                              <x.icon className="size-3.5 text-ink-3" />
-                              {x.label}
-                            </span>
-                          ))}
-                        </div>
-                        <div className="mt-3 flex h-11 items-center justify-center rounded-xl bg-ink text-sm font-medium text-white">
-                          Tải ảnh & chia sẻ
-                        </div>
                       </div>
-                    )}
-                  </div>
-                </div>
-              </>,
-              "relative",
+
+                      <div className="relative mx-auto w-full max-w-[430px] animate-pop">
+                        {s.image || (portal && campaigns[0]) ? (
+                          <div className="relative rounded-[28px] border border-line bg-white p-3 shadow-lift">
+                            <ViewfinderCorners className="border-ink/20" />
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={s.image || campaigns[0].image} alt="" className="w-full rounded-[20px] bg-surface-2 object-cover" />
+                          </div>
+                        ) : (
+                          <div className="relative rounded-[28px] border border-line bg-white p-4 shadow-lift">
+                            <div className="flex items-center justify-between gap-2 pb-3.5">
+                              <div className="flex items-center gap-2 rounded-full border border-line bg-canvas px-3 py-1 text-[11.5px] font-medium text-ink-2">
+                                <span className="size-1.5 rounded-full bg-ok" />
+                                <span>frame.congty.vn/year-end-2026</span>
+                              </div>
+                              <span className="grid size-7 place-items-center rounded-full border border-line bg-canvas text-ink-3">
+                                <Link2 className="size-3.5" />
+                              </span>
+                            </div>
+
+                            <div className="relative overflow-hidden rounded-[20px] border border-line-subtle bg-surface-2 p-6">
+                              <ViewfinderCorners className="border-ink/25" />
+                              <div className="relative mx-auto aspect-square w-[84%] overflow-hidden rounded-full bg-gradient-to-b from-stone-200 to-stone-300 shadow-[inset_0_2px_10px_rgb(17_17_16/.08)]">
+                                <div className="absolute inset-x-[21%] bottom-0 top-[46%] rounded-t-[48%] bg-gradient-to-b from-stone-400/90 to-stone-500" />
+                                <div className="absolute left-1/2 top-[17%] size-[32%] -translate-x-1/2 rounded-full bg-gradient-to-b from-stone-300 to-stone-400" />
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src="/samples/avatar-ring.svg" alt="Frame mẫu" className="absolute inset-0 size-full" />
+                              </div>
+                              <div className="mt-4 flex items-center justify-center gap-1.5 text-[11px] font-medium text-ink-3">
+                                <ScanFace className="size-3.5 text-brand" />
+                                <span>Tự động căn khuôn mặt 1:1</span>
+                              </div>
+                            </div>
+
+                            <div className="mt-3.5 grid grid-cols-3 gap-2 text-center text-[11.5px] font-medium text-ink-2">
+                              {[
+                                { icon: ScanFace, label: "Căn mặt AI" },
+                                { icon: Wand2, label: "Tách nền" },
+                                { icon: Sparkles, label: "Hiệu ứng chữ" },
+                              ].map((x) => (
+                                <span key={x.label} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-canvas px-2 py-2">
+                                  <x.icon className="size-3.5 text-ink-3" />
+                                  {x.label}
+                                </span>
+                              ))}
+                            </div>
+                            <div className="mt-3 flex h-11 items-center justify-center rounded-xl bg-ink text-sm font-medium text-white">
+                              Tải ảnh & chia sẻ
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </>,
+                  "relative",
+                )}
+                {!portal && !editable && <InteractiveDemo ctaHref={href(true)} />}
+              </div>
             );
           case "steps":
-            return wrap(
-              s,
-              <div id={s.id === "how" ? "how" : undefined} className="mx-auto max-w-6xl px-5 py-16 sm:px-6 lg:py-20">
-                {s.title && <h2 className="mb-10 max-w-xl text-2xl font-bold tracking-[-0.025em] sm:text-3xl">{s.title}</h2>}
-                <div className={cx("grid gap-10", s.items.length >= 3 ? "md:grid-cols-3" : "md:grid-cols-2")}>
-                  {s.items.map((it, i) => (
-                    <div key={i} className="border-t border-line pt-6">
-                      <div className="text-xs font-semibold tabular-nums text-brand">{String(i + 1).padStart(2, "0")}</div>
-                      <h3 className="mt-3 text-lg font-semibold tracking-[-0.015em] text-ink">{it.title}</h3>
-                      <p className="mt-2 max-w-[34ch] text-[14.5px] leading-relaxed text-ink-2">{it.desc}</p>
+            return (
+              <div key={s.id}>
+                {wrap(
+                  s,
+                  <div id={s.id === "how" ? "how" : undefined} className="mx-auto max-w-6xl px-5 py-16 sm:px-6 lg:py-20">
+                    {s.title && <h2 className="mb-10 max-w-xl text-2xl font-bold tracking-[-0.025em] sm:text-3xl">{s.title}</h2>}
+                    <div className={cx("grid gap-10", s.items.length >= 3 ? "md:grid-cols-3" : "md:grid-cols-2")}>
+                      {s.items.map((it, i) => (
+                        <div key={i} className="border-t border-line pt-6">
+                          <div className="text-xs font-semibold tabular-nums text-brand">{String(i + 1).padStart(2, "0")}</div>
+                          <h3 className="mt-3 text-lg font-semibold tracking-[-0.015em] text-ink">{it.title}</h3>
+                          <p className="mt-2 max-w-[34ch] text-[14.5px] leading-relaxed text-ink-2">{it.desc}</p>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
-              </div>,
-              "border-y border-line bg-white",
+                  </div>,
+                  "border-y border-line bg-white",
+                )}
+                {!portal && !editable && <UseCasesSection />}
+              </div>
             );
           case "features":
             return wrap(

@@ -5,10 +5,27 @@ import { apiUser, handle, ok, HttpError } from "@/lib/api";
 import { defaultConfig, defaultTheme, TEMPLATE_PRESETS, TEMPLATES } from "@/lib/types";
 import { slugify, withSuffix } from "@/lib/slug";
 
+const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+
 const schema = z.object({
   type: z.enum(["avatar", "invitation"]),
   title: z.string().trim().min(2, "Tên chiến dịch tối thiểu 2 ký tự").max(100),
   template: z.enum(["aura", "bold", "glass", "festive", "mono", "studio", "paper", "neon", "custom"]).optional(),
+  themePatch: z
+    .object({
+      primary: hexColor.optional(),
+      secondary: hexColor.optional(),
+      background: hexColor.optional(),
+      text: hexColor.optional(),
+      font: z.enum(["be-vietnam", "inter", "montserrat", "playfair", "lora", "dancing"]).optional(),
+      bgStyle: z.enum(["solid", "gradient", "mesh", "image"]).optional(),
+      headline: z.string().max(160).optional(),
+      subheadline: z.string().max(300).optional(),
+      ctaText: z.string().max(60).optional(),
+      hashtag: z.string().max(100).optional(),
+      caption: z.string().max(400).optional(),
+    })
+    .optional(),
 });
 
 export const POST = handle(async (req: Request) => {
@@ -22,7 +39,7 @@ export const POST = handle(async (req: Request) => {
   const theme = defaultTheme(body.type, body.title);
   let tpl = body.template ?? theme.template;
   if (TEMPLATES[tpl].premium && !user.perms.premiumTemplates) tpl = "aura";
-  Object.assign(theme, { template: tpl }, TEMPLATE_PRESETS[tpl]);
+  Object.assign(theme, { template: tpl }, TEMPLATE_PRESETS[tpl], body.themePatch ?? {});
   const config = defaultConfig(body.type);
 
   const id = nanoid(12);

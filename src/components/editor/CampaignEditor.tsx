@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import {
-  ArrowLeft, BarChart3, Check, Copy, Download, Eye, ImageUp, Laptop, Link2, Loader2, Lock, Plus, Rocket, Smartphone, Trash2, Type, Upload, Wand2, X, Archive,
+  ArrowLeft, BarChart3, Check, Copy, Download, Eye, ImageUp, Laptop, Link2, Loader2, Lock, Palette, Plus, Rocket, Smartphone, Sparkles, Trash2, Type, Upload, Wand2, X, Archive,
 } from "lucide-react";
 import { api, Badge, Button, cx, Field, Input, Segmented, Select, Switch, Textarea, useToast } from "../ui";
 import { FramePlacer } from "./FramePlacer";
@@ -12,6 +12,7 @@ import { useFitBox } from "../useFitBox";
 import { TextEffectsPanel } from "./TextEffects";
 import { TemplateThumb } from "../TemplateThumb";
 import { detectTransparentSlot, loadImage } from "@/lib/client/render";
+import { extractPaletteFromImage } from "@/lib/client/palette";
 import { DEFAULT_DESIGN, TEXT_FX_DEFAULT, FONTS, TEMPLATE_PRESETS, TEMPLATES, type BgStyle, type CampaignPublic, type Design, type FontId, type FrameConfig, type TemplateId, type TextField, type Theme } from "@/lib/types";
 import type { Features } from "@/lib/features";
 
@@ -165,7 +166,7 @@ export function CampaignEditor({ initial, perms, appUrl, others = [] }: { initia
         <div className="min-w-0">
           <Segmented<Tab> value={tab} onChange={setTab} className="mb-5 w-full sm:w-auto" options={[{ value: "frame", label: "① Frame & bố cục" }, { value: "theme", label: "② Giao diện trang" }, { value: "share", label: "③ Chia sẻ" }]} />
           {tab === "frame" && <FrameTab c={c} setConfig={setConfig} perms={perms} selected={selected} setSelected={setSelected} />}
-          {tab === "theme" && <ThemeTab theme={c.theme} setTheme={setTheme} perms={perms} others={others} type={c.type} />}
+          {tab === "theme" && <ThemeTab title={c.title} frameUrl={c.config.frameUrl} theme={c.theme} setTheme={setTheme} perms={perms} others={others} type={c.type} />}
           {tab === "share" && <ShareTab c={c} setC={setC} setTheme={setTheme} publicUrl={publicUrl} setStatus={setStatus} />}
         </div>
 
@@ -423,11 +424,141 @@ function ImagePick({ label, value, onChange, hint }: { label: string; value: str
   );
 }
 
-function ThemeTab({ theme, setTheme, perms, others, type }: { theme: Theme; setTheme: (p: Partial<Theme>) => void; perms: Features; others: OtherCampaign[]; type: string }) {
+const COEDITOR_CHIPS = [
+  "Viết lại tiêu đề & lời dẫn thu hút hơn",
+  "Đổi sang phong cách Gala tối sang trọng",
+  "Tạo hashtag & caption mẫu sẵn cho khách",
+  "Đổi sang tông màu trẻ trung, năng động",
+];
+
+function ThemeTab({ title, frameUrl, theme, setTheme, perms, others, type }: { title: string; frameUrl: string; theme: Theme; setTheme: (p: Partial<Theme>) => void; perms: Features; others: OtherCampaign[]; type: string }) {
   const ds = { ...DEFAULT_DESIGN, ...theme.design };
   const setDesign = (p: Partial<Design>) => setTheme({ design: { ...ds, ...p } });
+  const toast = useToast();
+  const [aiInput, setAiInput] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
+  const [extracting, setExtracting] = useState(false);
+
+  async function autoPaletteFromFrame() {
+    if (!frameUrl) {
+      toast("Hãy tải ảnh frame ở bước ① trước", "bad");
+      return;
+    }
+    setExtracting(true);
+    try {
+      const img = await loadImage(frameUrl);
+      const pal = extractPaletteFromImage(img);
+      if (!pal) {
+        toast("Không trích xuất được màu nổi bật từ frame này", "bad");
+      } else {
+        setTheme(pal);
+        toast("Đã tự động phối màu trang theo ảnh frame!");
+      }
+    } catch {
+      toast("Không đọc được ảnh frame để phối màu", "bad");
+    } finally {
+      setExtracting(false);
+    }
+  }
+
+  async function runCoEditor(override?: string) {
+    const prompt = (override ?? aiInput).trim();
+    if (prompt.length < 3) return;
+    setAiBusy(true);
+    try {
+      const res = await api<{
+        result: {
+          template: TemplateId;
+          primary: string;
+          secondary: string;
+          background: string;
+          text: string;
+          font: FontId;
+          bgStyle: BgStyle;
+          headline: string;
+          subheadline: string;
+          ctaText: string;
+          hashtag: string;
+          caption: string;
+          summary: string;
+        };
+      }>("/api/ai/campaign", {
+        method: "POST",
+        json: {
+          prompt,
+          mode: "refine",
+          current: {
+            title,
+            type: type === "invitation" ? "invitation" : "avatar",
+            headline: theme.headline,
+            subheadline: theme.subheadline,
+            hashtag: theme.hashtag,
+            template: theme.template,
+          },
+        },
+      });
+      const r = res.result;
+      const safeTpl = TEMPLATES[r.template]?.premium && !perms.premiumTemplates ? theme.template : r.template;
+      setTheme({
+        template: safeTpl,
+        primary: r.primary,
+        secondary: r.secondary,
+        background: r.background,
+        text: r.text,
+        font: r.font,
+        bgStyle: r.bgStyle,
+        headline: r.headline,
+        subheadline: r.subheadline,
+        ctaText: r.ctaText,
+        hashtag: r.hashtag,
+        caption: r.caption,
+      });
+      setAiInput("");
+      toast(r.summary || "AI đã cập nhật giao diện & nội dung!");
+    } catch (e) {
+      toast((e as Error).message, "bad");
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
   return (
     <div className="space-y-5">
+      <section className="rounded-2xl border border-line bg-white p-5 shadow-soft">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="flex items-center gap-2 font-semibold text-ink">
+            <Sparkles className="size-4 text-brand" /> Trợ lý AI tinh chỉnh nhanh
+          </h3>
+          <Badge tone="brand">v2 AI</Badge>
+        </div>
+        <p className="mt-1 text-xs text-ink-3">Nhập yêu cầu bằng tiếng Việt để AI tự đổi màu, chọn mẫu, viết lại tiêu đề và caption mẫu ngay lập tức.</p>
+        <div className="mt-3 flex gap-2">
+          <Input
+            value={aiInput}
+            onChange={(e) => setAiInput(e.target.value)}
+            placeholder="Ví dụ: Đổi sang tông xanh công nghệ và viết lời dẫn ngắn gọn hơn..."
+            className="h-10 text-sm"
+            onKeyDown={(e) => e.key === "Enter" && runCoEditor()}
+          />
+          <Button size="md" loading={aiBusy} disabled={aiInput.trim().length < 3} onClick={() => runCoEditor()}>
+            <Wand2 className="size-4" /> Áp dụng
+          </Button>
+        </div>
+        <div className="mt-2.5 flex flex-wrap gap-1.5">
+          {COEDITOR_CHIPS.map((chip) => (
+            <button
+              key={chip}
+              type="button"
+              disabled={aiBusy}
+              onClick={() => runCoEditor(chip)}
+              className="cursor-pointer rounded-full border border-line bg-canvas px-2.5 py-1 text-[11.5px] text-ink-2 transition hover:border-brand/40 hover:bg-brand-50/50 hover:text-ink disabled:opacity-50"
+            >
+              {chip}
+            </button>
+          ))}
+        </div>
+      </section>
+
       <section className="rounded-2xl border border-line bg-white p-5 shadow-soft">
         <h3 className="font-semibold">Giao diện mẫu</h3>
         <p className="text-sm text-ink-3">Chọn mẫu sẽ áp bảng màu gợi ý — bạn vẫn tuỳ biến lại được bên dưới.</p>
@@ -445,7 +576,12 @@ function ThemeTab({ theme, setTheme, perms, others, type }: { theme: Theme; setT
       </section>
 
       <section className="rounded-2xl border border-line bg-white p-5 shadow-soft">
-        <h3 className="font-semibold">Thương hiệu</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-semibold">Thương hiệu</h3>
+          <Button variant="secondary" size="sm" loading={extracting} onClick={autoPaletteFromFrame}>
+            <Palette className="size-3.5 text-brand" /> Tự phối màu từ frame
+          </Button>
+        </div>
         <div className="mt-4 flex flex-wrap gap-2">
           {PALETTES.map((p) => (
             <button key={p.p + p.b} onClick={() => setTheme({ primary: p.p, background: p.b, text: p.t })} className="flex overflow-hidden rounded-full ring-1 ring-line transition hover:scale-105" title="Áp dụng bảng màu">
