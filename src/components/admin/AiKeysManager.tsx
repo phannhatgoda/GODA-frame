@@ -163,17 +163,17 @@ export function AiKeysManager({
   const info = KIND_INFO[kind];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Priority overview */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white p-4 shadow-soft">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E7E4DE] bg-white p-4 shadow-soft">
         <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand">
-            <ShieldCheck className="size-5" />
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-amber-50 text-[#945016] ring-1 ring-inset ring-amber-200/70">
+            <ShieldCheck className="size-4" />
           </span>
           <div>
             <div className="text-sm font-semibold text-ink">Chạy nhiều khoá theo thứ tự ưu tiên · Tự động chuyển dự phòng</div>
             <p className="mt-0.5 text-xs leading-relaxed text-ink-3">
-              Hệ thống thử từ khoá #1 → #2 → #3… Nếu khoá đầu hết hạn mức miễn phí hoặc lỗi mạng, hệ thống tự động chuyển sang khoá tiếp theo. Mọi khoá đều được mã hoá AES-256 một chiều trong cơ sở dữ liệu, có hiệu lực ngay không cần chỉnh Vercel.
+              Hệ thống thử từ khoá #1 → #2 → #3… Nếu khoá đầu hết hạn mức miễn phí hoặc lỗi mạng, tự động chuyển sang khoá kế tiếp. Mã hoá AES-256 trong DB, có hiệu lực ngay không cần chỉnh Vercel.
             </p>
           </div>
         </div>
@@ -187,8 +187,10 @@ export function AiKeysManager({
         )}
       </div>
 
+      {/* Single-screen 2-column split on desktop */}
+      <div className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr] lg:items-start">
       {/* Configured Keys List */}
-      <section className="rounded-2xl border border-line bg-white p-5 shadow-soft">
+      <section className="rounded-2xl border border-[#E7E4DE] bg-white p-5 shadow-soft">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-base font-semibold text-ink">Danh sách khoá đang cấu hình ({items.length})</h2>
           <span className="text-xs text-ink-3">Thứ tự từ trên xuống dưới = độ ưu tiên</span>
@@ -359,6 +361,7 @@ export function AiKeysManager({
           </div>
         </form>
       )}
+      </div>
     </div>
   );
 }
