@@ -243,6 +243,21 @@ export function AiFrameDesigner({
   const [applying, setApplying] = useState(false);
   const [syncTheme, setSyncTheme] = useState(true);
   const [aiInfo, setAiInfo] = useState<{ provider: string; imageProvider: string; label: string } | null>(null);
+  const [aiOptions, setAiOptions] = useState<
+    Array<{
+      id: string;
+      styleName: string;
+      dataUrl: string;
+      badge: string;
+      title: string;
+      subtitle: string;
+      primary: string;
+      secondary: string;
+      textColor: string;
+      provider: string;
+    }>
+  >([]);
+  const [activeOptId, setActiveOptId] = useState<string | null>(null);
 
   // Studio canvas state
   const initTpl = REAL_TEMPLATES.find((t) => t.category === defaultType) ?? REAL_TEMPLATES[0];
@@ -392,6 +407,30 @@ export function AiFrameDesigner({
     toast(`Đã tải mẫu "${tpl.name}" — bạn có thể chỉnh chữ, uốn cong & thêm logo!`);
   }
 
+  function applyArtOption(opt: {
+    id: string;
+    styleName: string;
+    dataUrl: string;
+    badge: string;
+    title: string;
+    subtitle: string;
+    primary: string;
+    secondary: string;
+    textColor: string;
+  }) {
+    setActiveOptId(opt.id);
+    setArtUrl(opt.dataUrl);
+    setAutoPunch(true);
+    setPalette((old) => ({ ...old, primary: opt.primary, secondary: opt.secondary, text: opt.textColor }));
+    const nextTexts = [
+      makeTextLayer({ label: "Nhãn trên", defaultValue: opt.badge, x: 540, y: 76, fontSize: 28, color: opt.secondary || "#FDE68A", weight: 700, effect: "shadow", effectColor: "#000000" }, 0),
+      makeTextLayer({ label: "Tiêu đề chính", defaultValue: opt.title, x: 540, y: canvasType === "invitation" ? 230 : 918, fontSize: 54, font: "playfair", color: opt.textColor, weight: 800, effect: "shadow", effectColor: "#000000" }, 1),
+      makeTextLayer({ label: "Dòng phụ", defaultValue: opt.subtitle, x: 540, y: canvasType === "invitation" ? 1140 : 978, fontSize: 26, color: opt.secondary || "#FDE68A", weight: 500, effect: "shadow", effectColor: "#000000" }, 2),
+    ];
+    setTextLayers(nextTexts);
+    setSelId(nextTexts[1].id);
+  }
+
   async function generateRealAiArt(override?: string) {
     const p = (override ?? prompt).trim();
     if (p.length < 3) return;
@@ -399,30 +438,28 @@ export function AiFrameDesigner({
     setAiBusy(true);
     try {
       const res = await api<{
-        dataUrl: string;
-        imageProvider: string;
-        badge: string;
-        title: string;
-        subtitle: string;
-        primary: string;
-        textColor: string;
+        options: Array<{
+          id: string;
+          styleName: string;
+          dataUrl: string;
+          badge: string;
+          title: string;
+          subtitle: string;
+          primary: string;
+          secondary: string;
+          textColor: string;
+          provider: string;
+        }>;
       }>("/api/ai/generate-art", {
         method: "POST",
         json: { prompt: p, type: canvasType, slotShape: photo.shape },
       });
-      setArtUrl(res.dataUrl);
-      setAutoPunch(true);
-      setPalette((old) => ({ ...old, primary: res.primary, text: res.textColor }));
-      const nextTexts = [
-        makeTextLayer({ label: "Nhãn trên", defaultValue: res.badge, x: 540, y: 80, fontSize: 28, color: "#FDE68A", weight: 700, effect: "shadow", effectColor: "#000000" }, 0),
-        makeTextLayer({ label: "Tiêu đề chính", defaultValue: res.title, x: 540, y: canvasType === "invitation" ? 230 : 918, fontSize: 54, font: "playfair", color: res.textColor, weight: 800, effect: "shadow", effectColor: "#000000" }, 1),
-        makeTextLayer({ label: "Dòng phụ", defaultValue: res.subtitle, x: 540, y: canvasType === "invitation" ? 1140 : 978, fontSize: 26, color: "#FDE68A", weight: 500, effect: "shadow", effectColor: "#000000" }, 2),
-      ];
-      setTextLayers(nextTexts);
-      setSelId(nextTexts[1].id);
-      toast(`AI (${res.imageProvider}) đã vẽ ảnh nghệ thuật thật & đục sẵn ô trong suốt!`);
+      const opts = res.options || [];
+      setAiOptions(opts);
+      if (opts[0]) applyArtOption(opts[0]);
+      toast(`Đã tạo ${opts.length} phương án thiết kế sắc nét — chọn phương án bạn ưng ý nhất!`);
     } catch (e) {
-      toast((e as Error).message || "Không tạo được ảnh AI", "bad");
+      toast((e as Error).message || "Không tạo được thiết kế AI", "bad");
     } finally {
       setAiBusy(false);
     }
@@ -598,7 +635,7 @@ export function AiFrameDesigner({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-[11px] text-ink-3">Kéo góc dưới bên phải ô nhập để mở rộng thêm</span>
                       <Button onClick={() => generateRealAiArt()} loading={aiBusy} disabled={prompt.trim().length < 3}>
-                        <Sparkles className="size-4" /> AI vẽ ảnh nghệ thuật thật
+                        <Sparkles className="size-4" /> AI vẽ 3 phương án
                       </Button>
                     </div>
                     <div className="flex flex-wrap gap-1.5 pt-1">
@@ -856,14 +893,50 @@ export function AiFrameDesigner({
               <div
                 className="checker relative overflow-hidden rounded-2xl border border-line shadow-lift"
                 style={{
-                  width: `min(100%, 420px, calc((94dvh - 15rem) * ${W / H}))`,
+                  width: `min(100%, ${aiOptions.length > 0 ? "340px" : "410px"}, calc((94dvh - ${aiOptions.length > 0 ? "21rem" : "15rem"}) * ${W / H}))`,
                 }}
               >
                 <canvas ref={previewRef} className={cx("block w-full", canvasType === "invitation" ? "aspect-[4/5]" : "aspect-square")} />
               </div>
-              <p className="mt-2.5 text-center text-[11.5px] text-ink-3">
-                Chuyển sang tab <b>Lớp & Chữ</b> để uốn cong chữ, thêm logo công ty, tách nền logo và dùng 12 hiệu ứng chữ.
-              </p>
+
+              {aiOptions.length > 0 ? (
+                <div className="mt-3 w-full max-w-[440px]">
+                  <div className="mb-1.5 flex items-center justify-between text-[11px] font-medium text-ink-3">
+                    <span>Chọn 1 trong 3 phương án AI vừa vẽ:</span>
+                    <button type="button" onClick={() => generateRealAiArt()} disabled={aiBusy} className="cursor-pointer text-brand hover:underline disabled:opacity-50">
+                      Vẽ lại 3 mẫu mới
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {aiOptions.map((opt, idx) => {
+                      const active = activeOptId === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => applyArtOption(opt)}
+                          className={cx(
+                            "cursor-pointer overflow-hidden rounded-xl border p-1.5 text-left transition",
+                            active ? "border-brand bg-brand-50/40 ring-1 ring-brand/30" : "border-line bg-white hover:border-ink-3/45",
+                          )}
+                        >
+                          <div className="checker overflow-hidden rounded-lg">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={opt.dataUrl} alt={opt.styleName} className="aspect-square w-full object-cover" />
+                          </div>
+                          <div className="mt-1 truncate text-[10.5px] font-semibold text-ink">
+                            #{idx + 1} · {opt.styleName}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <p className="mt-2.5 text-center text-[11.5px] text-ink-3">
+                  Chuyển sang tab <b>Lớp & Chữ</b> để uốn cong chữ, thêm logo công ty, tách nền logo và dùng 12 hiệu ứng chữ.
+                </p>
+              )}
             </div>
 
             <div className="mt-4 flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
