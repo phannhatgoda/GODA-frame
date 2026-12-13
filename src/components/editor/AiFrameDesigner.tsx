@@ -583,7 +583,7 @@ export function AiFrameDesigner({
                   <div className="space-y-3 rounded-2xl border border-line bg-canvas p-4">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-ink">Mô tả chi tiết khung/thiệp bạn muốn AI vẽ ảnh thật</span>
-                      <VoiceMic label="Nói lệnh" onText={(chunk) => setPrompt((v) => (v ? `${v} ${chunk}` : chunk))} />
+                      <VoiceMic label="Nói lệnh" value={prompt} onValueChange={setPrompt} />
                     </div>
                     <Textarea
                       rows={3}

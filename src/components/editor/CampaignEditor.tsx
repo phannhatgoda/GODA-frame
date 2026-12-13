@@ -265,7 +265,7 @@ export function CampaignEditor({ initial, perms, appUrl, others = [] }: { initia
   const showCanvasStage = tab === "frame" && stageMode === "canvas";
 
   return (
-    <div className="-mx-4 -mt-6 flex flex-col sm:-mx-6 lg:-mx-10 lg:-mb-14 lg:-mt-10 lg:h-dvh lg:overflow-hidden">
+    <div className="-mx-4 -mt-5 flex flex-col sm:-mx-6 lg:-mx-7 lg:-mb-8 lg:-mt-6 lg:h-dvh lg:overflow-hidden">
       {/* Top Studio Bar */}
       <div className="sticky top-14 z-20 flex shrink-0 flex-wrap items-center gap-2.5 border-b border-line bg-white/90 px-4 py-2.5 backdrop-blur-xl sm:px-5 lg:static lg:flex-nowrap">
         <Link href="/dashboard" className="rounded-lg p-1.5 text-ink-2 transition hover:bg-surface-2 hover:text-ink" title="Quay lại">
@@ -923,7 +923,7 @@ function ThemeTab({ title, frameUrl, theme, setTheme, perms, others, type }: { t
             className="h-10 text-sm"
             onKeyDown={(e) => e.key === "Enter" && runCoEditor()}
           />
-          <VoiceMic onText={(chunk) => setAiInput((v) => (v ? `${v} ${chunk}` : chunk))} className="h-10 shrink-0 px-2.5" />
+          <VoiceMic value={aiInput} onValueChange={setAiInput} className="h-10 shrink-0 px-2.5" />
           <Button size="md" loading={aiBusy} disabled={aiInput.trim().length < 3} onClick={() => runCoEditor()} className="shrink-0">
             <Wand2 className="size-4" /> Áp dụng
           </Button>

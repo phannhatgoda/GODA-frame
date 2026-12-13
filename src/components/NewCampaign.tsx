@@ -128,7 +128,7 @@ export function NewCampaign({ canInvite, premium }: { canInvite: boolean; premiu
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <VoiceMic label="Nói lệnh" onText={(chunk) => setAiPrompt((v) => (v ? `${v} ${chunk}` : chunk))} />
+            <VoiceMic label="Nói lệnh" value={aiPrompt} onValueChange={setAiPrompt} />
             <Button variant="secondary" size="sm" onClick={() => setDesignerOpen(true)}>
               <LayoutGrid className="size-3.5 text-brand" /> Thiết kế khung AI & Kho mẫu
             </Button>

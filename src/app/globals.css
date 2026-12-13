@@ -2,24 +2,77 @@
 
 @theme {
   --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --color-ink: #111110;
-  --color-ink-2: #4a4a46;
-  --color-ink-3: #7a7a73;
-  --color-line: #e6e6e1;
-  --color-line-subtle: #efefeb;
-  --color-canvas: #f7f7f5;
+  --color-ink: #171717;
+  --color-ink-2: #55524d;
+  --color-ink-3: #77736d;
+  --color-line: #e7e4de;
+  --color-line-subtle: #f1efeb;
+  --color-canvas: #f7f6f3;
   --color-surface: #ffffff;
-  --color-surface-2: #f1f1ee;
+  --color-surface-2: #f1efeb;
   --color-brand: #ff5a1f;
   --color-brand-600: #e8440b;
   --color-brand-50: #fff3ed;
-  --color-ok: #15803d;
-  --color-warn: #b45309;
-  --color-bad: #dc2626;
-  --shadow-soft: 0 1px 2px rgb(17 17 16 / 0.04), 0 4px 12px -4px rgb(17 17 16 / 0.06);
-  --shadow-lift: 0 2px 4px rgb(17 17 16 / 0.04), 0 18px 40px -14px rgb(17 17 16 / 0.14);
+  --color-ok: #16803c;
+  --color-warn: #a65b00;
+  --color-bad: #b42318;
+  --shadow-soft: 0 1px 2px rgb(23 23 23 / 0.05), 0 4px 14px -4px rgb(23 23 23 / 0.07);
+  --shadow-lift: 0 2px 4px rgb(23 23 23 / 0.05), 0 16px 36px -12px rgb(23 23 23 / 0.14);
   --animate-in: in 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-pop: pop 0.46s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* GODA Design System v1.0 — Dark Workspace Mode (toggled in Dashboard & Admin Shell) */
+.goda-dark {
+  color-scheme: dark;
+  --color-ink: #f5f4f0;
+  --color-ink-2: #c7c3bc;
+  --color-ink-3: #8c8880;
+  --color-line: #2e2d2b;
+  --color-line-subtle: #242321;
+  --color-canvas: #111111;
+  --color-surface: #1a1a19;
+  --color-surface-2: #242422;
+  --color-brand-50: color-mix(in oklab, var(--color-brand) 16%, #1a1a19);
+  background-color: #111111;
+  color: #f5f4f0;
+}
+.goda-dark .bg-white {
+  background-color: #1a1a19 !important;
+}
+.goda-dark .bg-white\/92,
+.goda-dark .bg-white\/90 {
+  background-color: rgba(26, 26, 25, 0.92) !important;
+}
+.goda-dark .bg-canvas {
+  background-color: #111111 !important;
+}
+.goda-dark .bg-canvas\/80,
+.goda-dark .bg-canvas\/85,
+.goda-dark .bg-canvas\/50 {
+  background-color: rgba(23, 23, 22, 0.85) !important;
+}
+.goda-dark .bg-surface-2,
+.goda-dark .bg-surface-2\/70,
+.goda-dark .bg-stone-100 {
+  background-color: #242422 !important;
+}
+.goda-dark .border-\[\#E7E4DE\],
+.goda-dark .divide-\[\#E7E4DE\] > :not(:last-child) {
+  border-color: #2e2d2b !important;
+}
+.goda-dark .text-\[\#171717\] {
+  color: #f5f4f0 !important;
+}
+.goda-dark .text-\[\#77736D\] {
+  color: #9e9a92 !important;
+}
+.goda-dark input:not([type="color"]):not([type="range"]),
+.goda-dark textarea,
+.goda-dark select {
+  background-color: #141413 !important;
+  color: #f5f4f0 !important;
+  border-color: #32312e !important;
 }
 
 @keyframes in {

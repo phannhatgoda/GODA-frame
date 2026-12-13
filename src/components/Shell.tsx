@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, Bot, Code2, Database, Palette, Globe, LayoutGrid, LogOut, Package, Plus, ScrollText, Shield, UserRound, Users, Layers } from "lucide-react";
+import { BarChart3, Bot, Code2, Database, Palette, Globe, LayoutGrid, LogOut, Moon, Package, Plus, ScrollText, Shield, Sun, UserRound, Users, Layers } from "lucide-react";
 import { cx, Logo } from "./ui";
 
 const ICONS = { bot: Bot, database: Database, palette: Palette, package: Package, globe: Globe, code: Code2, grid: LayoutGrid, plus: Plus, user: UserRound, shield: Shield, users: Users, layers: Layers, chart: BarChart3, log: ScrollText };
@@ -10,6 +11,25 @@ export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; e
 export function Shell({ nav, user, children, area }: { nav: NavItem[]; user: { name: string; email: string; role: string }; children: React.ReactNode; area: "user" | "admin" }) {
   const path = usePathname();
   const router = useRouter();
+  const [dark, setDark] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("goda_ui_theme");
+      if (saved === "dark") setDark(true);
+    } catch {}
+  }, []);
+
+  function toggleTheme() {
+    setDark((v) => {
+      const next = !v;
+      try {
+        localStorage.setItem("goda_ui_theme", next ? "dark" : "light");
+      } catch {}
+      return next;
+    });
+  }
+
   const active = (n: NavItem) => (n.exact ? path === n.href : path === n.href || path.startsWith(n.href + "/"));
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -18,23 +38,28 @@ export function Shell({ nav, user, children, area }: { nav: NavItem[]; user: { n
   }
   const isAdmin = user.role !== "user";
   const adminShell = area === "admin";
+
   return (
-    <div className={cx("min-h-dvh lg:pl-64", adminShell ? "bg-[#F7F6F3]" : "bg-canvas")}>
-      <aside
-        className={cx(
-          "fixed inset-y-0 left-0 z-30 hidden w-64 flex-col px-4 py-5 lg:flex",
-          adminShell ? "border-r border-white/10 bg-[#171717] text-white" : "border-r border-line bg-white",
-        )}
-      >
+    <div className={cx("min-h-dvh transition-colors lg:pl-64", dark ? "goda-dark bg-[#111111]" : "bg-[#F7F6F3]")}>
+      {/* GODA Design System v1.0 Charcoal Sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/10 bg-[#171717] px-4 py-5 text-white lg:flex">
         <div className="flex items-center justify-between px-2">
-          <Link href="/"><Logo dark={adminShell} /></Link>
+          <Link href="/"><Logo dark /></Link>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            title={dark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
+            className="cursor-pointer rounded-lg border border-white/10 bg-[#242424] p-1.5 text-white/75 transition hover:border-[#F0B55C]/50 hover:text-[#F0B55C]"
+          >
+            {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+          </button>
         </div>
-        {adminShell && (
-          <div className="mx-2 mt-3.5 inline-flex w-fit items-center gap-1.5 rounded-lg bg-[#242424] px-2.5 py-1 text-[11px] font-medium text-[#F0B55C] ring-1 ring-inset ring-white/10">
-            <span className="size-1.5 rounded-full bg-[#F0B55C]" />
-            Quản trị hệ thống
-          </div>
-        )}
+
+        <div className="mx-2 mt-3.5 inline-flex w-fit items-center gap-1.5 rounded-lg bg-[#242424] px-2.5 py-1 text-[11px] font-medium text-[#F0B55C] ring-1 ring-inset ring-white/10">
+          <span className="size-1.5 rounded-full bg-[#F0B55C]" />
+          {adminShell ? "Quản trị hệ thống" : "Không gian làm việc"}
+        </div>
+
         <nav className="mt-5 flex-1 space-y-0.5 overflow-y-auto">
           {nav.map((n) => {
             const I = ICONS[n.icon];
@@ -45,26 +70,22 @@ export function Shell({ nav, user, children, area }: { nav: NavItem[]; user: { n
                 href={n.href}
                 className={cx(
                   "flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition",
-                  adminShell
-                    ? isActive
-                      ? "bg-[#7A4B1C] font-semibold text-white"
-                      : "font-medium text-white/70 hover:bg-[#242424] hover:text-white"
-                    : isActive
-                      ? "bg-surface-2 font-semibold text-ink ring-1 ring-inset ring-line/80"
-                      : "font-medium text-ink-2 hover:bg-canvas hover:text-ink",
+                  isActive
+                    ? "bg-[#7A4B1C] font-semibold text-white"
+                    : "font-medium text-white/70 hover:bg-[#242424] hover:text-white",
                 )}
               >
-                <I className={cx("size-[17px]", adminShell ? (isActive ? "text-[#F4C77E]" : "text-white/50") : isActive ? "text-brand" : "text-ink-3")} />
+                <I className={cx("size-[17px]", isActive ? "text-[#F4C77E]" : "text-white/50")} />
                 {n.label}
               </Link>
             );
           })}
           {isAdmin && (
-            <div className={cx("mt-4 border-t pt-3.5", adminShell ? "border-white/10" : "border-line-subtle")}>
-              <div className={cx("px-3 pb-1 text-[11px] font-medium", adminShell ? "text-white/40" : "text-ink-3")}>Chuyển khu vực</div>
+            <div className="mt-4 border-t border-white/10 pt-3.5">
+              <div className="px-3 pb-1 text-[11px] font-medium text-white/40">Chuyển khu vực</div>
               {area === "user" ? (
-                <Link href="/admin" className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-ink-2 transition hover:bg-canvas hover:text-ink">
-                  <Shield className="size-[17px] text-ink-3" /> Trang quản trị
+                <Link href="/admin" className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-white/75 transition hover:bg-[#242424] hover:text-white">
+                  <Shield className="size-[17px] text-white/50" /> Trang quản trị
                 </Link>
               ) : (
                 <Link href="/dashboard" className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-white/75 transition hover:bg-[#242424] hover:text-white">
@@ -74,27 +95,18 @@ export function Shell({ nav, user, children, area }: { nav: NavItem[]; user: { n
             </div>
           )}
         </nav>
-        <div
-          className={cx(
-            "flex items-center gap-3 rounded-2xl border p-2.5",
-            adminShell ? "border-white/10 bg-[#242424]" : "border-line bg-canvas/80",
-          )}
-        >
-          <div
-            className={cx(
-              "grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold",
-              adminShell ? "bg-[#7A4B1C] text-[#F4C77E]" : "bg-brand-50 text-brand ring-1 ring-inset ring-brand/20",
-            )}
-          >
+
+        <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#242424] p-2.5">
+          <div className="grid size-8 shrink-0 place-items-center rounded-full bg-[#7A4B1C] text-xs font-semibold text-[#F4C77E]">
             {user.name.slice(0, 1).toUpperCase()}
           </div>
           <div className="min-w-0 flex-1">
-            <div className={cx("truncate text-xs font-semibold", adminShell ? "text-white" : "text-ink")}>{user.name}</div>
-            <div className={cx("truncate text-[11px]", adminShell ? "text-white/50" : "text-ink-3")}>{user.email}</div>
+            <div className="truncate text-xs font-semibold text-white">{user.name}</div>
+            <div className="truncate text-[11px] text-white/50">{user.email}</div>
           </div>
           <button
             onClick={logout}
-            className={cx("cursor-pointer rounded-lg p-1.5 transition", adminShell ? "text-white/50 hover:bg-white/10 hover:text-white" : "text-ink-3 hover:bg-white hover:text-ink")}
+            className="cursor-pointer rounded-lg p-1.5 text-white/50 transition hover:bg-white/10 hover:text-white"
             title="Đăng xuất"
           >
             <LogOut className="size-4" />
@@ -102,34 +114,32 @@ export function Shell({ nav, user, children, area }: { nav: NavItem[]; user: { n
         </div>
       </aside>
 
-      <header
-        className={cx(
-          "sticky top-0 z-30 flex h-14 items-center justify-between border-b px-4 backdrop-blur-xl lg:hidden",
-          adminShell ? "border-white/10 bg-[#171717]/95 text-white" : "border-line bg-canvas/85",
-        )}
-      >
-        <Link href="/"><Logo dark={adminShell} /></Link>
-        <div className="flex items-center gap-1">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-white/10 bg-[#171717]/95 px-4 text-white backdrop-blur-xl lg:hidden">
+        <Link href="/"><Logo dark /></Link>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            title={dark ? "Giao diện sáng" : "Giao diện tối"}
+            className="cursor-pointer rounded-lg p-2 text-white/75 hover:bg-white/10 hover:text-[#F0B55C]"
+          >
+            {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+          </button>
           {isAdmin && (
             <Link
               href={area === "user" ? "/admin" : "/dashboard"}
-              className={cx("rounded-lg px-2.5 py-1.5 text-xs font-medium", adminShell ? "text-white/80 hover:bg-white/10" : "text-ink-2 hover:bg-ink/[0.045]")}
+              className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-white/80 hover:bg-white/10"
             >
               {area === "user" ? "Quản trị" : "Của tôi"}
             </Link>
           )}
-          <button onClick={logout} className={cx("cursor-pointer rounded-lg p-2", adminShell ? "text-white/60 hover:text-white" : "text-ink-3 hover:text-ink")} title="Đăng xuất">
+          <button onClick={logout} className="cursor-pointer rounded-lg p-2 text-white/60 hover:text-white" title="Đăng xuất">
             <LogOut className="size-4" />
           </button>
         </div>
       </header>
 
-      <main
-        className={cx(
-          "mx-auto px-4 pb-24 pt-5 sm:px-6",
-          adminShell ? "max-w-[1440px] lg:px-7 lg:pb-8 lg:pt-6" : "max-w-6xl lg:px-10 lg:pb-14 lg:pt-10",
-        )}
-      >
+      <main className="mx-auto max-w-[1440px] px-4 pb-24 pt-5 sm:px-6 lg:px-7 lg:pb-8 lg:pt-6">
         {children}
       </main>
 
