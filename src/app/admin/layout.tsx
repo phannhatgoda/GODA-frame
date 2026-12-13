@@ -6,6 +6,7 @@ const nav: NavItem[] = [
   { href: "/admin/users", label: "Người dùng", icon: "users" },
   { href: "/admin/plans", label: "Gói", icon: "package" },
   { href: "/admin/site", label: "Giao diện", icon: "palette" },
+  { href: "/admin/ai", label: "Khoá AI", icon: "bot" },
   { href: "/admin/campaigns", label: "Chiến dịch", icon: "layers" },
   { href: "/admin/logs", label: "Nhật ký", icon: "log" },
 ];

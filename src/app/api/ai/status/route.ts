@@ -3,5 +3,5 @@ import { getAiStatus } from "@/lib/ai";
 
 export const GET = handle(async () => {
   await apiUser();
-  return ok(getAiStatus());
+  return ok(await getAiStatus());
 });
