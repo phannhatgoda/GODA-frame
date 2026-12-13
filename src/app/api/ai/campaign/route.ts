@@ -1,7 +1,7 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { apiUser, handle, ok } from "@/lib/api";
 import { rateLimit } from "@/lib/ratelimit";
+import { aiJson } from "@/lib/ai";
 import { TEMPLATE_PRESETS, TEMPLATES, type BgStyle, type FontId, type TemplateId } from "@/lib/types";
 
 const TEMPLATE_IDS = ["aura", "bold", "glass", "festive", "mono", "studio", "paper", "neon"] as const;
@@ -146,97 +146,45 @@ export const POST = handle(async (req: Request) => {
   const allowPremium = user.perms.premiumTemplates;
 
   const fallback = smartFallback(b.prompt, allowInvite, allowPremium, b.current);
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return ok({ result: fallback, source: "smart-engine" });
-  }
-
   const allowedTemplates = TEMPLATE_IDS.filter((id) => allowPremium || !TEMPLATES[id].premium);
-  const client = new Anthropic();
-  try {
-    const res = await client.beta.messages.create({
-      model: "claude-opus-5-5",
-      max_tokens: 1800,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: {
-        effort: "low",
-        format: {
-          type: "json_schema",
-          schema: {
-            type: "object",
-            properties: {
-              title: { type: "string" },
-              type: { type: "string", enum: allowInvite ? ["avatar", "invitation"] : ["avatar"] },
-              template: { type: "string", enum: allowedTemplates },
-              primary: { type: "string" },
-              secondary: { type: "string" },
-              background: { type: "string" },
-              text: { type: "string" },
-              font: { type: "string", enum: [...FONT_IDS] },
-              bgStyle: { type: "string", enum: [...BG_STYLES] },
-              headline: { type: "string" },
-              subheadline: { type: "string" },
-              ctaText: { type: "string" },
-              hashtag: { type: "string" },
-              caption: { type: "string" },
-              summary: { type: "string" },
-            },
-            required: [
-              "title", "type", "template", "primary", "secondary", "background", "text",
-              "font", "bgStyle", "headline", "subheadline", "ctaText", "hashtag", "caption", "summary",
-            ],
-            additionalProperties: false,
-          },
-        },
-      },
-      system: [
-        "Bạn là Giám đốc sáng tạo cho nền tảng GODA.Frame — tạo trang frame avatar và thiệp mời sự kiện cho doanh nghiệp Việt Nam.",
-        "Nhiệm vụ: Từ mô tả ngắn của người dùng, tự động thiết kế trọn bộ cấu hình chiến dịch (tiêu đề, giao diện mẫu, bảng màu hex 6 ký tự tương phản tốt, font, headline ngắn gọn ấn tượng, subheadline hướng dẫn khách, nút CTA, hashtag, và 1 caption mẫu để khách đăng mạng xã hội).",
-        "Quy tắc: Mọi màu phải là mã HEX hợp lệ dạng #RRGGBB. Đảm bảo độ tương phản cao giữa background và text. Ngôn ngữ tiếng Việt tự nhiên, hiện đại, chuyên nghiệp.",
-      ].join(" "),
-      messages: [
-        {
-          role: "user",
-          content: [
-            `Chế độ: ${b.mode === "refine" ? "Tinh chỉnh chiến dịch hiện tại" : "Tạo chiến dịch mới"}`,
-            b.current ? `Chiến dịch hiện tại: ${JSON.stringify(b.current)}` : "",
-            `Yêu cầu của người dùng: ${b.prompt}`,
-          ]
-            .filter(Boolean)
-            .join("\n"),
-        },
-      ],
-    });
+  const aiRes = await aiJson<AiCampaignResult>({
+    system: [
+      "Bạn là Giám đốc sáng tạo cho nền tảng GODA.Frame — tạo trang frame avatar và thiệp mời sự kiện cho doanh nghiệp Việt Nam.",
+      `Trả về JSON với các trường: title, type (${allowInvite ? "avatar|invitation" : "avatar"}), template (${allowedTemplates.join("|")}), primary, secondary, background, text, font (${FONT_IDS.join("|")}), bgStyle (${BG_STYLES.join("|")}), headline, subheadline, ctaText, hashtag, caption, summary.`,
+      "Mọi màu phải là mã HEX hợp lệ dạng #RRGGBB có độ tương phản tốt giữa background và text. Ngôn ngữ tiếng Việt tự nhiên, hiện đại.",
+    ].join(" "),
+    user: [
+      `Chế độ: ${b.mode === "refine" ? "Tinh chỉnh chiến dịch hiện tại" : "Tạo chiến dịch mới"}`,
+      b.current ? `Chiến dịch hiện tại: ${JSON.stringify(b.current)}` : "",
+      `Yêu cầu của người dùng: ${b.prompt}`,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  });
 
-    if (res.stop_reason === "refusal") return ok({ result: fallback, source: "smart-engine" });
-    const textBlock = res.content.find((x) => x.type === "text");
-    if (!textBlock || textBlock.type !== "text") return ok({ result: fallback, source: "smart-engine" });
-    const parsed = JSON.parse(textBlock.text) as AiCampaignResult;
-    const hex = (v: string, fb: string) => (/^#[0-9a-fA-F]{6}$/.test(v) ? v : fb);
-    const tpl: TemplateId = allowedTemplates.includes(parsed.template as (typeof allowedTemplates)[number])
-      ? parsed.template
-      : fallback.template;
+  if (!aiRes.data) return ok({ result: fallback, source: "smart-engine" });
+  const parsed = aiRes.data;
+  const hex = (v: string, fb: string) => (/^#[0-9a-fA-F]{6}$/.test(v || "") ? v : fb);
+  const tpl: TemplateId = allowedTemplates.includes(parsed.template as (typeof allowedTemplates)[number])
+    ? parsed.template
+    : fallback.template;
 
-    const result: AiCampaignResult = {
-      title: (parsed.title || fallback.title).slice(0, 100),
-      type: allowInvite && parsed.type === "invitation" ? "invitation" : "avatar",
-      template: tpl,
-      primary: hex(parsed.primary, fallback.primary),
-      secondary: hex(parsed.secondary, fallback.secondary),
-      background: hex(parsed.background, fallback.background),
-      text: hex(parsed.text, fallback.text),
-      font: FONT_IDS.includes(parsed.font) ? parsed.font : fallback.font,
-      bgStyle: (BG_STYLES as readonly string[]).includes(parsed.bgStyle) ? parsed.bgStyle : fallback.bgStyle,
-      headline: (parsed.headline || fallback.headline).slice(0, 140),
-      subheadline: (parsed.subheadline || fallback.subheadline).slice(0, 260),
-      ctaText: (parsed.ctaText || fallback.ctaText).slice(0, 40),
-      hashtag: (parsed.hashtag || fallback.hashtag).slice(0, 80),
-      caption: (parsed.caption || fallback.caption).slice(0, 280),
-      summary: (parsed.summary || fallback.summary).slice(0, 220),
-    };
-    return ok({ result, source: "ai" });
-  } catch (e) {
-    console.error("ai/campaign error", e);
-    return ok({ result: fallback, source: "smart-engine" });
-  }
+  const result: AiCampaignResult = {
+    title: (parsed.title || fallback.title).slice(0, 100),
+    type: allowInvite && parsed.type === "invitation" ? "invitation" : "avatar",
+    template: tpl,
+    primary: hex(parsed.primary, fallback.primary),
+    secondary: hex(parsed.secondary, fallback.secondary),
+    background: hex(parsed.background, fallback.background),
+    text: hex(parsed.text, fallback.text),
+    font: FONT_IDS.includes(parsed.font) ? parsed.font : fallback.font,
+    bgStyle: (BG_STYLES as readonly string[]).includes(parsed.bgStyle) ? parsed.bgStyle : fallback.bgStyle,
+    headline: (parsed.headline || fallback.headline).slice(0, 140),
+    subheadline: (parsed.subheadline || fallback.subheadline).slice(0, 260),
+    ctaText: (parsed.ctaText || fallback.ctaText).slice(0, 40),
+    hashtag: (parsed.hashtag || fallback.hashtag).slice(0, 80),
+    caption: (parsed.caption || fallback.caption).slice(0, 280),
+    summary: (parsed.summary || fallback.summary).slice(0, 220),
+  };
+  return ok({ result, source: aiRes.provider });
 });

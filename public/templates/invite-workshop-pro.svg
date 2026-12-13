@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <defs>
+    <linearGradient id="confBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F8FAFF"/>
+      <stop offset="100%" stop-color="#EBF1FF"/>
+    </linearGradient>
+    <linearGradient id="brandBlue" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2346FF"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+    <mask id="confHole">
+      <rect width="1080" height="1350" fill="white"/>
+      <rect x="330" y="350" width="420" height="420" rx="36" fill="black"/>
+    </mask>
+  </defs>
+
+  <g mask="url(#confHole)">
+    <rect width="1080" height="1350" fill="url(#confBg)"/>
+    <rect x="0" y="0" width="1080" height="24" fill="url(#brandBlue)"/>
+    <!-- Subtle editorial dot matrix -->
+    <g fill="#2346FF" opacity=".12">
+      <circle cx="110" cy="140" r="4"/><circle cx="140" cy="140" r="4"/><circle cx="170" cy="140" r="4"/>
+      <circle cx="110" cy="170" r="4"/><circle cx="140" cy="170" r="4"/><circle cx="170" cy="170" r="4"/>
+      <circle cx="910" cy="1160" r="4"/><circle cx="940" cy="1160" r="4"/><circle cx="970" cy="1160" r="4"/>
+      <circle cx="910" cy="1190" r="4"/><circle cx="940" cy="1190" r="4"/><circle cx="970" cy="1190" r="4"/>
+    </g>
+    <rect x="48" y="64" width="984" height="1222" rx="28" fill="none" stroke="#2346FF" stroke-opacity=".22" stroke-width="2"/>
+    <rect x="130" y="832" width="820" height="196" rx="22" fill="#FFFFFF" stroke="#DBEAFE" stroke-width="2"/>
+  </g>
+
+  <rect x="326" y="346" width="428" height="428" rx="40" fill="none" stroke="url(#brandBlue)" stroke-width="8"/>
+</svg>

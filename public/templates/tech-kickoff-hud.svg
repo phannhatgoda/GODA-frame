@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <linearGradient id="techBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#060B21"/>
+      <stop offset="55%" stop-color="#0C1B4D"/>
+      <stop offset="100%" stop-color="#082F49"/>
+    </linearGradient>
+    <linearGradient id="cyanBlue" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <mask id="techHole">
+      <rect width="1080" height="1080" fill="white"/>
+      <rect x="135" y="120" width="810" height="720" rx="56" fill="black"/>
+    </mask>
+  </defs>
+
+  <g mask="url(#techHole)">
+    <rect width="1080" height="1080" fill="url(#techBg)"/>
+    <!-- Perspective tech grid -->
+    <g stroke="#38BDF8" stroke-opacity=".14" stroke-width="1.2">
+      <line x1="0" y1="120" x2="1080" y2="120"/><line x1="0" y1="240" x2="1080" y2="240"/>
+      <line x1="0" y1="360" x2="1080" y2="360"/><line x1="0" y1="480" x2="1080" y2="480"/>
+      <line x1="0" y1="600" x2="1080" y2="600"/><line x1="0" y1="720" x2="1080" y2="720"/>
+      <line x1="0" y1="840" x2="1080" y2="840"/><line x1="0" y1="960" x2="1080" y2="960"/>
+      <line x1="120" y1="0" x2="120" y2="1080"/><line x1="240" y1="0" x2="240" y2="1080"/>
+      <line x1="360" y1="0" x2="360" y2="1080"/><line x1="480" y1="0" x2="480" y2="1080"/>
+      <line x1="600" y1="0" x2="600" y2="1080"/><line x1="720" y1="0" x2="720" y2="1080"/>
+      <line x1="840" y1="0" x2="840" y2="1080"/><line x1="960" y1="0" x2="960" y2="1080"/>
+    </g>
+    <!-- Glowing corner circuits -->
+    <path d="M32,160 L32,32 L180,32" fill="none" stroke="#38BDF8" stroke-width="5"/>
+    <path d="M900,32 L1048,32 L1048,160" fill="none" stroke="#818CF8" stroke-width="5"/>
+    <path d="M32,920 L32,1048 L180,1048" fill="none" stroke="#3B82F6" stroke-width="5"/>
+    <path d="M900,1048 L1048,1048 L1048,920" fill="none" stroke="#38BDF8" stroke-width="5"/>
+    <circle cx="180" cy="32" r="5" fill="#38BDF8"/><circle cx="900" cy="32" r="5" fill="#818CF8"/>
+  </g>
+
+  <rect x="131" y="116" width="818" height="728" rx="60" fill="none" stroke="url(#cyanBlue)" stroke-width="8"/>
+  <rect x="112" y="98" width="856" height="764" rx="70" fill="none" stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="14 10" opacity=".55"/>
+  <rect x="110" y="874" width="860" height="150" rx="26" fill="#060D26" fill-opacity=".92" stroke="url(#cyanBlue)" stroke-width="2.5"/>
+</svg>

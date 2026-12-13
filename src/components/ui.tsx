@@ -49,13 +49,19 @@ export function Input({ className, ...p }: InputHTMLAttributes<HTMLInputElement>
   );
 }
 
-export function Textarea({ className, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function Textarea({ className, onChange, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return (
     <textarea
       {...p}
+      onChange={(e) => {
+        // Auto-expand height cleanly while keeping manual vertical resize handle
+        e.currentTarget.style.height = "auto";
+        e.currentTarget.style.height = `${Math.min(280, Math.max(68, e.currentTarget.scrollHeight))}px`;
+        onChange?.(e);
+      }}
       className={cx(
-        "w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-[15px] text-ink outline-none transition placeholder:text-ink-3/65",
-        "hover:border-ink-3/40 focus:border-brand focus:ring-4 focus:ring-brand/12 resize-none",
+        "min-h-[68px] w-full resize-y rounded-xl border border-line bg-white px-3.5 py-2.5 text-[15px] text-ink outline-none transition placeholder:text-ink-3/65",
+        "hover:border-ink-3/40 focus:border-brand focus:ring-4 focus:ring-brand/12",
         className,
       )}
     />

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <radialGradient id="crimson" cx="50%" cy="35%" r="72%">
+      <stop offset="0%" stop-color="#B91C1C"/>
+      <stop offset="60%" stop-color="#7F1D1D"/>
+      <stop offset="100%" stop-color="#450A0A"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#FDE047"/>
+    </linearGradient>
+    <mask id="hole">
+      <rect width="1080" height="1080" fill="white"/>
+      <circle cx="540" cy="495" r="355" fill="black"/>
+    </mask>
+  </defs>
+
+  <g mask="url(#hole)">
+    <rect width="1080" height="1080" fill="url(#crimson)"/>
+    <!-- Festive fireworks bursts -->
+    <g stroke="url(#gold)" stroke-linecap="round" opacity=".55">
+      <g transform="translate(150, 165)">
+        <line x1="0" y1="-58" x2="0" y2="-22" stroke-width="3"/>
+        <line x1="0" y1="-58" x2="0" y2="-22" stroke-width="3" transform="rotate(45)"/>
+        <line x1="0" y1="-58" x2="0" y2="-22" stroke-width="3" transform="rotate(90)"/>
+        <line x1="0" y1="-58" x2="0" y2="-22" stroke-width="3" transform="rotate(135)"/>
+        <line x1="0" y1="-58" x2="0" y2="-22" stroke-width="3" transform="rotate(180)"/>
+        <line x1="0" y1="-58" x2="0" y2="-22" stroke-width="3" transform="rotate(225)"/>
+        <line x1="0" y1="-58" x2="0" y2="-22" stroke-width="3" transform="rotate(270)"/>
+        <line x1="0" y1="-58" x2="0" y2="-22" stroke-width="3" transform="rotate(315)"/>
+      </g>
+      <g transform="translate(930, 175) scale(0.85)">
+        <line x1="0" y1="-58" x2="0" y2="-22" stroke-width="3"/>
+        <line x1="0" y1="-58" x2="0" y2="-22" stroke-width="3" transform="rotate(45)"/>
+        <line x1="0" y1="-58" x2="0" y2="-22" stroke-width="3" transform="rotate(90)"/>
+        <line x1="0" y1="-58" x2="0" y2="-22" stroke-width="3" transform="rotate(135)"/>
+        <line x1="0" y1="-58" x2="0" y2="-22" stroke-width="3" transform="rotate(180)"/>
+        <line x1="0" y1="-58" x2="0" y2="-22" stroke-width="3" transform="rotate(225)"/>
+        <line x1="0" y1="-58" x2="0" y2="-22" stroke-width="3" transform="rotate(270)"/>
+        <line x1="0" y1="-58" x2="0" y2="-22" stroke-width="3" transform="rotate(315)"/>
+      </g>
+    </g>
+    <!-- Corner decorative gold arcs -->
+    <path d="M36,140 L36,36 L140,36" fill="none" stroke="url(#gold)" stroke-width="5"/>
+    <path d="M940,36 L1044,36 L1044,140" fill="none" stroke="url(#gold)" stroke-width="5"/>
+    <path d="M36,940 L36,1044 L140,1044" fill="none" stroke="url(#gold)" stroke-width="5"/>
+    <path d="M940,1044 L1044,1044 L1044,940" fill="none" stroke="url(#gold)" stroke-width="5"/>
+    <!-- Floating confetti sparkles -->
+    <g fill="#FDE047" opacity=".75">
+      <polygon points="105,430 112,448 130,455 112,462 105,480 98,462 80,455 98,448"/>
+      <polygon points="975,450 981,465 996,471 981,477 975,492 969,477 954,471 969,465"/>
+      <circle cx="88" cy="680" r="6"/><circle cx="990" cy="660" r="7"/>
+    </g>
+  </g>
+
+  <circle cx="540" cy="495" r="362" fill="none" stroke="url(#gold)" stroke-width="14"/>
+  <circle cx="540" cy="495" r="380" fill="none" stroke="#FEF08A" stroke-width="2" opacity=".7"/>
+  <rect x="96" y="866" width="888" height="156" rx="28" fill="#450A0A" fill-opacity=".92" stroke="url(#gold)" stroke-width="3.5"/>
+</svg>

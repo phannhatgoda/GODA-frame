@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <defs>
+    <radialGradient id="galaBg" cx="50%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#291E14"/>
+      <stop offset="55%" stop-color="#14110F"/>
+      <stop offset="100%" stop-color="#090807"/>
+    </radialGradient>
+    <linearGradient id="royalGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF2B2"/>
+      <stop offset="45%" stop-color="#E5B447"/>
+      <stop offset="100%" stop-color="#B07A1C"/>
+    </linearGradient>
+    <mask id="galaHole">
+      <rect width="1080" height="1350" fill="white"/>
+      <circle cx="540" cy="560" r="210" fill="black"/>
+    </mask>
+  </defs>
+
+  <g mask="url(#galaHole)">
+    <rect width="1080" height="1350" fill="url(#galaBg)"/>
+    <!-- Luxury arched golden cathedral frame -->
+    <path d="M72,1278 L72,330 Q72,72 540,72 Q1008,72 1008,330 L1008,1278 Z" fill="none" stroke="url(#royalGold)" stroke-width="3.5" opacity=".85"/>
+    <path d="M94,1256 L94,338 Q94,98 540,98 Q986,98 986,338 L986,1256 Z" fill="none" stroke="url(#royalGold)" stroke-width="1.2" opacity=".45"/>
+    <!-- Delicate corner diamond flourishes -->
+    <polygon points="540,52 554,72 540,92 526,72" fill="url(#royalGold)"/>
+    <line x1="200" y1="815" x2="880" y2="815" stroke="url(#royalGold)" stroke-width="1.5" opacity=".55"/>
+    <line x1="260" y1="1030" x2="820" y2="1030" stroke="url(#royalGold)" stroke-width="1.5" opacity=".4"/>
+  </g>
+
+  <circle cx="540" cy="560" r="216" fill="none" stroke="url(#royalGold)" stroke-width="9"/>
+  <circle cx="540" cy="560" r="230" fill="none" stroke="#FDE68A" stroke-width="1.5" stroke-dasharray="8 6" opacity=".65"/>
+</svg>

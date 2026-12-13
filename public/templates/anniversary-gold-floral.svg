@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#3A1D0E"/>
+      <stop offset="55%" stop-color="#1A0E0A"/>
+      <stop offset="100%" stop-color="#0B0706"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF2B2"/>
+      <stop offset="35%" stop-color="#F5C542"/>
+      <stop offset="70%" stop-color="#C88A1E"/>
+      <stop offset="100%" stop-color="#FCE48D"/>
+    </linearGradient>
+    <linearGradient id="goldSoft" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#B07314"/>
+      <stop offset="50%" stop-color="#F7D56B"/>
+      <stop offset="100%" stop-color="#FFEBA8"/>
+    </linearGradient>
+    <radialGradient id="petal" cx="35%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#FFF5C4"/>
+      <stop offset="55%" stop-color="#F5BD2E"/>
+      <stop offset="100%" stop-color="#B46D0B"/>
+    </radialGradient>
+    <mask id="cutout">
+      <rect width="1080" height="1080" fill="white"/>
+      <circle cx="540" cy="490" r="356" fill="black"/>
+    </mask>
+  </defs>
+
+  <!-- Rich dark luxury backdrop with transparent center hole -->
+  <g mask="url(#cutout)">
+    <rect width="1080" height="1080" fill="url(#bg)"/>
+    <!-- Subtle golden starburst rays -->
+    <g opacity="0.16" stroke="url(#gold)" stroke-width="1.5">
+      <line x1="540" y1="490" x2="0" y2="0"/><line x1="540" y1="490" x2="270" y2="0"/>
+      <line x1="540" y1="490" x2="540" y2="0"/><line x1="540" y1="490" x2="810" y2="0"/>
+      <line x1="540" y1="490" x2="1080" y2="0"/><line x1="540" y1="490" x2="1080" y2="270"/>
+      <line x1="540" y1="490" x2="1080" y2="540"/><line x1="540" y1="490" x2="1080" y2="810"/>
+      <line x1="540" y1="490" x2="1080" y2="1080"/><line x1="540" y1="490" x2="0" y2="1080"/>
+      <line x1="540" y1="490" x2="0" y2="540"/><line x1="540" y1="490" x2="0" y2="270"/>
+    </g>
+    <!-- Bokeh golden dust particles -->
+    <g fill="#F8D878">
+      <circle cx="120" cy="140" r="5" opacity=".7"/><circle cx="190" cy="95" r="3" opacity=".5"/>
+      <circle cx="940" cy="130" r="6" opacity=".65"/><circle cx="880" cy="90" r="3" opacity=".45"/>
+      <circle cx="95" cy="760" r="4" opacity=".6"/><circle cx="980" cy="740" r="5" opacity=".6"/>
+      <circle cx="240" cy="870" r="3" opacity=".5"/><circle cx="840" cy="880" r="4" opacity=".55"/>
+    </g>
+    <!-- Double architectural gold outer frame -->
+    <rect x="26" y="26" width="1028" height="1028" rx="34" fill="none" stroke="url(#gold)" stroke-width="3" opacity=".85"/>
+    <rect x="42" y="42" width="996" height="996" rx="26" fill="none" stroke="url(#gold)" stroke-width="1.2" opacity=".45"/>
+  </g>
+
+  <!-- Metallic triple ring around photo circle -->
+  <circle cx="540" cy="490" r="362" fill="none" stroke="url(#gold)" stroke-width="12"/>
+  <circle cx="540" cy="490" r="378" fill="none" stroke="url(#goldSoft)" stroke-width="2.5" stroke-dasharray="10 8" opacity=".85"/>
+  <circle cx="540" cy="490" r="392" fill="none" stroke="url(#gold)" stroke-width="1.5" opacity=".4"/>
+
+  <!-- Left Golden Floral Bouquet (symbolizing resilience & prestige) -->
+  <g transform="translate(145, 580)">
+    <!-- Leaves -->
+    <path d="M0,120 C-55,70 -75,-20 -30,-110 C10,-40 25,40 0,120Z" fill="url(#goldSoft)" opacity=".85"/>
+    <path d="M-15,40 C-85,10 -105,-60 -65,-145 C-25,-80 -5,-10 -15,40Z" fill="url(#gold)" opacity=".75"/>
+    <path d="M18,165 C-45,140 -95,90 -80,25 C-25,65 10,110 18,165Z" fill="url(#goldSoft)" opacity=".8"/>
+    <!-- Large Golden Blossom 1 -->
+    <g transform="translate(-18, -30)">
+      <ellipse cx="0" cy="-34" rx="18" ry="34" fill="url(#petal)"/>
+      <ellipse cx="0" cy="-34" rx="18" ry="34" fill="url(#petal)" transform="rotate(72)"/>
+      <ellipse cx="0" cy="-34" rx="18" ry="34" fill="url(#petal)" transform="rotate(144)"/>
+      <ellipse cx="0" cy="-34" rx="18" ry="34" fill="url(#petal)" transform="rotate(216)"/>
+      <ellipse cx="0" cy="-34" rx="18" ry="34" fill="url(#petal)" transform="rotate(288)"/>
+      <circle r="13" fill="#FFF7D6"/><circle r="7" fill="#B45309"/>
+    </g>
+    <!-- Smaller Golden Blossom 2 -->
+    <g transform="translate(26, 78) scale(0.72)">
+      <ellipse cx="0" cy="-32" rx="17" ry="32" fill="url(#petal)"/>
+      <ellipse cx="0" cy="-32" rx="17" ry="32" fill="url(#petal)" transform="rotate(72)"/>
+      <ellipse cx="0" cy="-32" rx="17" ry="32" fill="url(#petal)" transform="rotate(144)"/>
+      <ellipse cx="0" cy="-32" rx="17" ry="32" fill="url(#petal)" transform="rotate(216)"/>
+      <ellipse cx="0" cy="-32" rx="17" ry="32" fill="url(#petal)" transform="rotate(288)"/>
+      <circle r="11" fill="#FFF7D6"/><circle r="6" fill="#B45309"/>
+    </g>
+  </g>
+
+  <!-- Right Golden Floral Bouquet (mirrored symmetrically) -->
+  <g transform="translate(935, 580) scale(-1, 1)">
+    <path d="M0,120 C-55,70 -75,-20 -30,-110 C10,-40 25,40 0,120Z" fill="url(#goldSoft)" opacity=".85"/>
+    <path d="M-15,40 C-85,10 -105,-60 -65,-145 C-25,-80 -5,-10 -15,40Z" fill="url(#gold)" opacity=".75"/>
+    <path d="M18,165 C-45,140 -95,90 -80,25 C-25,65 10,110 18,165Z" fill="url(#goldSoft)" opacity=".8"/>
+    <g transform="translate(-18, -30)">
+      <ellipse cx="0" cy="-34" rx="18" ry="34" fill="url(#petal)"/>
+      <ellipse cx="0" cy="-34" rx="18" ry="34" fill="url(#petal)" transform="rotate(72)"/>
+      <ellipse cx="0" cy="-34" rx="18" ry="34" fill="url(#petal)" transform="rotate(144)"/>
+      <ellipse cx="0" cy="-34" rx="18" ry="34" fill="url(#petal)" transform="rotate(216)"/>
+      <ellipse cx="0" cy="-34" rx="18" ry="34" fill="url(#petal)" transform="rotate(288)"/>
+      <circle r="13" fill="#FFF7D6"/><circle r="7" fill="#B45309"/>
+    </g>
+    <g transform="translate(26, 78) scale(0.72)">
+      <ellipse cx="0" cy="-32" rx="17" ry="32" fill="url(#petal)"/>
+      <ellipse cx="0" cy="-32" rx="17" ry="32" fill="url(#petal)" transform="rotate(72)"/>
+      <ellipse cx="0" cy="-32" rx="17" ry="32" fill="url(#petal)" transform="rotate(144)"/>
+      <ellipse cx="0" cy="-32" rx="17" ry="32" fill="url(#petal)" transform="rotate(216)"/>
+      <ellipse cx="0" cy="-32" rx="17" ry="32" fill="url(#petal)" transform="rotate(288)"/>
+      <circle r="11" fill="#FFF7D6"/><circle r="6" fill="#B45309"/>
+    </g>
+  </g>
+
+  <!-- Bottom celebration pedestal ribbon for crisp text -->
+  <path d="M120,860 Q540,818 960,860 L936,1010 Q540,1040 144,1010 Z" fill="#180C08" fill-opacity=".92" stroke="url(#gold)" stroke-width="3"/>
+</svg>

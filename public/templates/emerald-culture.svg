@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <linearGradient id="emBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#064E3B"/>
+      <stop offset="55%" stop-color="#047857"/>
+      <stop offset="100%" stop-color="#022C22"/>
+    </linearGradient>
+    <linearGradient id="mint" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A7F3D0"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+    <mask id="emHole">
+      <rect width="1080" height="1080" fill="white"/>
+      <circle cx="540" cy="490" r="356" fill="black"/>
+    </mask>
+  </defs>
+
+  <g mask="url(#emHole)">
+    <rect width="1080" height="1080" fill="url(#emBg)"/>
+    <!-- Organic botanical leaf curves left & right -->
+    <g fill="url(#mint)" opacity=".28">
+      <path d="M0,380 C110,330 190,420 140,560 C60,540 0,480 0,380Z"/>
+      <path d="M0,620 C130,580 220,690 160,840 C70,800 0,720 0,620Z"/>
+      <path d="M1080,380 C970,330 890,420 940,560 C1020,540 1080,480 1080,380Z"/>
+      <path d="M1080,620 C950,580 860,690 920,840 C1010,800 1080,720 1080,620Z"/>
+    </g>
+    <rect x="30" y="30" width="1020" height="1020" rx="34" fill="none" stroke="#6EE7B7" stroke-width="2.5" opacity=".55"/>
+  </g>
+
+  <circle cx="540" cy="490" r="362" fill="none" stroke="url(#mint)" stroke-width="12"/>
+  <rect x="108" y="866" width="864" height="154" rx="28" fill="#022C22" fill-opacity=".92" stroke="#6EE7B7" stroke-width="2.5"/>
+</svg>

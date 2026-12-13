@@ -74,13 +74,36 @@ export function VoiceMic({
     setListening(false);
   }, []);
 
-  const start = useCallback(() => {
+  const start = useCallback(async () => {
     const Ctor = getSpeechCtor();
     if (!Ctor) {
-      setErr("Trình duyệt chưa hỗ trợ giọng nói (dùng Chrome/Edge/Safari).");
+      setErr("Trình duyệt chưa hỗ trợ giọng nói (hãy dùng Chrome, Edge hoặc Safari).");
+      return;
+    }
+    if (typeof window !== "undefined" && !window.isSecureContext) {
+      setErr("Micro chỉ hoạt động trên kết nối HTTPS hoặc localhost.");
       return;
     }
     setErr(null);
+
+    // Explicitly trigger browser native microphone permission dialog first
+    if (navigator.mediaDevices?.getUserMedia) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach((tr) => tr.stop());
+      } catch (e) {
+        const name = (e as DOMException)?.name;
+        if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+          setErr("Trình duyệt đang chặn micro — bấm biểu tượng ổ khoá / cài đặt trang bên trái thanh địa chỉ → Cho phép Micro rồi thử lại.");
+        } else if (name === "NotFoundError") {
+          setErr("Không tìm thấy micro trên thiết bị.");
+        } else {
+          setErr("Không thể mở micro. Hãy kiểm tra quyền micro của trình duyệt.");
+        }
+        return;
+      }
+    }
+
     const r = new Ctor();
     r.lang = "vi-VN";
     r.continuous = true;
@@ -95,7 +118,10 @@ export function VoiceMic({
     r.onerror = (e) => {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
         want.current = false;
-        setErr("Chưa cấp quyền micro trên trình duyệt.");
+        setListening(false);
+        setErr("Quyền micro bị từ chối — bấm biểu tượng cài đặt bên trái thanh địa chỉ để bật Micro.");
+      } else if (e.error === "network") {
+        setErr("Mất kết nối tới dịch vụ nhận giọng nói.");
       }
     };
     r.onend = () => {
@@ -113,7 +139,9 @@ export function VoiceMic({
       r.start();
       setListening(true);
     } catch {
+      want.current = false;
       setListening(false);
+      setErr("Không khởi động được nhận diện giọng nói.");
     }
   }, []);
 
@@ -123,7 +151,7 @@ export function VoiceMic({
     <div className="inline-flex flex-col items-end">
       <button
         type="button"
-        onClick={listening ? stop : start}
+        onClick={listening ? stop : () => void start()}
         title={listening ? "Dừng ghi giọng nói" : "Nói tiếng Việt để ra lệnh cho AI"}
         className={cx(
           "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition",
@@ -136,7 +164,7 @@ export function VoiceMic({
         {listening ? <MicOff className="size-3.5" /> : <Mic className="size-3.5" />}
         {label ? <span>{listening ? "Đang nghe…" : label}</span> : listening && <span>Đang nghe…</span>}
       </button>
-      {err && <span className="mt-1 text-[10.5px] text-bad">{err}</span>}
+      {err && <span className="mt-1 max-w-[280px] text-right text-[10.5px] leading-snug text-bad">{err}</span>}
     </div>
   );
 }
