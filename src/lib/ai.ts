@@ -158,10 +158,7 @@ async function callSingleProvider(k: RuntimeKey, args: AiJsonArgs): Promise<unkn
 
   if (k.kind === "groq" || k.kind === "openai") {
     const base = (k.baseUrl || (k.kind === "groq" ? "https://api.groq.com/openai/v1" : "https://api.openai.com/v1")).replace(/\/+$/, "");
-    const model =
-      k.kind === "groq" && args.image && !k.model.includes("scout") && !k.model.includes("vision")
-        ? "meta-llama/llama-4-scout-17b-16e-instruct"
-        : k.model || (k.kind === "groq" ? "llama-3.3-70b-versatile" : "gpt-4o-mini");
+    const model = k.model || (k.kind === "groq" ? "llama-3.3-70b-versatile" : "gpt-4o-mini");
 
     const userContent = args.image
       ? [

@@ -26,7 +26,7 @@ export type AiKeyPublic = Omit<AiKeyStored, "enc">;
 
 export const DEFAULT_MODELS: Record<AiKeyKind, { model: string; baseUrl: string; vision: boolean; label: string }> = {
   gemini: { model: "gemini-2.5-flash", baseUrl: "", vision: true, label: "Google Gemini" },
-  groq: { model: "meta-llama/llama-4-scout-17b-16e-instruct", baseUrl: "https://api.groq.com/openai/v1", vision: true, label: "Groq" },
+  groq: { model: "llama-3.3-70b-versatile", baseUrl: "https://api.groq.com/openai/v1", vision: false, label: "Groq" },
   openai: { model: "gpt-4o-mini", baseUrl: "https://openrouter.ai/api/v1", vision: true, label: "OpenAI / OpenRouter" },
   anthropic: { model: "claude-sonnet-4-5", baseUrl: "", vision: true, label: "Anthropic Claude" },
   huggingface: { model: "black-forest-labs/FLUX.1-schnell", baseUrl: "", vision: false, label: "Hugging Face (Tạo ảnh)" },
