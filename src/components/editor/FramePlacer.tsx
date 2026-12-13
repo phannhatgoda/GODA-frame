@@ -27,6 +27,18 @@ function placeholderPerson() {
 type Handle = "move" | "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 type Box = { x: number; y: number; w: number; h: number };
 type Drag = { id: string; handle: Handle; sx: number; sy: number; box: Box; text?: TextField };
+type LoupeState = {
+  /** Focal coordinate in frame pixels */
+  fx: number;
+  fy: number;
+  /** Current box in frame pixels */
+  box: Box;
+  /** Position on wrapper in % (0..100) for smart non-occluding placement */
+  pctX: number;
+  pctY: number;
+  kind: "photo" | "text";
+  shape?: "rect" | "rounded" | "circle";
+};
 
 const HANDLES: { h: Handle; cls: string; cursor: string }[] = [
   { h: "nw", cls: "-left-1.5 -top-1.5", cursor: "nwse-resize" },
@@ -47,10 +59,12 @@ function textBox(t: TextField): Box {
 
 export function FramePlacer({ cfg, onChange, selected, onSelect }: { cfg: FrameConfig; onChange: (c: FrameConfig) => void; selected: string | null; onSelect: (id: string | null) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const loupeRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [frame, setFrame] = useState<HTMLImageElement | null>(null);
   const [fontTick, setFontTick] = useState(0);
   const [snap, setSnap] = useState<{ v?: boolean; h?: boolean }>({});
+  const [loupe, setLoupe] = useState<LoupeState | null>(null);
   const drag = useRef<Drag | null>(null);
   const photo = useMemo<PhotoState>(() => {
     if (typeof document === "undefined") return emptyPhoto();
@@ -96,7 +110,79 @@ export function FramePlacer({ cfg, onChange, selected, onSelect }: { cfg: FrameC
     render(c.getContext("2d")!, cfg, { frame, photo, values });
   }, [cfg, frame, photo, fontTick]);
 
+  // 3x precision magnifier loupe while dragging corners / edges
+  useEffect(() => {
+    const lc = loupeRef.current;
+    const src = canvasRef.current;
+    if (!loupe || !lc || !src) return;
+    const size = 144;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    lc.width = size * dpr;
+    lc.height = size * dpr;
+    const ctx = lc.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, size, size);
+
+    // Checkerboard background inside loupe
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = "#ecece9";
+    for (let y = 0; y < size; y += 10) {
+      for (let x = (y / 10) % 2 === 0 ? 0 : 10; x < size; x += 20) {
+        ctx.fillRect(x, y, 10, 10);
+      }
+    }
+
+    // Zoom factor: ~3x relative to displayed canvas size
+    const dispW = wrapRef.current?.clientWidth || 420;
+    const framePerCssPx = cfg.width / dispW;
+    const zoom = 3;
+    const srcSpan = (size / zoom) * framePerCssPx;
+    const sx = loupe.fx - srcSpan / 2;
+    const sy = loupe.fy - srcSpan / 2;
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(src, sx, sy, srcSpan, srcSpan, 0, 0, size, size);
+
+    // Overlay zoomed slot contour so user aligns circle/rounded/rect edge to the pixel
+    const toL = (px: number, py: number) => [((px - sx) / srcSpan) * size, ((py - sy) / srcSpan) * size] as const;
+    const [bx, by] = toL(loupe.box.x, loupe.box.y);
+    const bw = (loupe.box.w / srcSpan) * size;
+    const bh = (loupe.box.h / srcSpan) * size;
+
+    ctx.save();
+    ctx.strokeStyle = loupe.kind === "photo" ? "#FF5A1F" : "#2346FF";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    if (loupe.kind === "photo" && loupe.shape === "circle") {
+      ctx.ellipse(bx + bw / 2, by + bh / 2, bw / 2, bh / 2, 0, 0, Math.PI * 2);
+    } else if (loupe.kind === "photo" && loupe.shape === "rounded") {
+      ctx.roundRect(bx, by, bw, bh, Math.min(bw, bh) * 0.08);
+    } else {
+      ctx.rect(bx, by, bw, bh);
+    }
+    ctx.stroke();
+
+    // Precision crosshair at center
+    ctx.strokeStyle = "rgba(17,17,16,0.55)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(size / 2 - 12, size / 2);
+    ctx.lineTo(size / 2 + 12, size / 2);
+    ctx.moveTo(size / 2, size / 2 - 12);
+    ctx.lineTo(size / 2, size / 2 + 12);
+    ctx.stroke();
+    ctx.restore();
+  }, [loupe, cfg, frame, fontTick]);
+
   const ratio = () => cfg.width / (wrapRef.current?.clientWidth || cfg.width);
+
+  function focalPoint(box: Box, handle: Handle): [number, number] {
+    const fx = handle.includes("w") ? box.x : handle.includes("e") ? box.x + box.w : box.x + box.w / 2;
+    const fy = handle.includes("n") ? box.y : handle.includes("s") ? box.y + box.h : box.y + box.h / 2;
+    return [fx, fy];
+  }
 
   function start(e: React.PointerEvent, id: string, handle: Handle) {
     e.stopPropagation();
@@ -152,10 +238,26 @@ export function FramePlacer({ cfg, onChange, selected, onSelect }: { cfg: FrameC
       const nx = t.align === "center" ? x + w / 2 : t.align === "left" ? x : x + w;
       onChange({ ...cfg, texts: cfg.texts.map((tt) => (tt.id === t.id ? { ...tt, x: Math.round(nx), y: Math.round(cy), maxWidth: w, fontSize } : tt)) });
     }
+
+    // Activate 3x magnifier loupe when resizing corners or edges
+    if (H !== "move") {
+      const curBox = { x, y, w, h };
+      const [fx, fy] = focalPoint(curBox, H);
+      setLoupe({
+        fx,
+        fy,
+        box: curBox,
+        pctX: (fx / cfg.width) * 100,
+        pctY: (fy / cfg.height) * 100,
+        kind: d.id === "photo" ? "photo" : "text",
+        shape: d.id === "photo" ? cfg.photo.shape : undefined,
+      });
+    }
   }
   function end() {
     drag.current = null;
     setSnap({});
+    setLoupe(null);
   }
 
   // arrow keys nudge the selected element
@@ -222,6 +324,23 @@ export function FramePlacer({ cfg, onChange, selected, onSelect }: { cfg: FrameC
           </div>
         );
       })}
+      {loupe && (
+        <div
+          className={cx(
+            "pointer-events-none absolute z-40 overflow-hidden rounded-full border-2 border-white shadow-[0_10px_30px_rgba(17,17,16,0.32)] ring-2 ring-brand/80",
+            loupe.pctX < 50 ? "right-3" : "left-3",
+            loupe.pctY < 50 ? "bottom-3" : "top-3",
+          )}
+          style={{ width: 144, height: 144 }}
+        >
+          <canvas ref={loupeRef} className="block size-full" />
+          <div className="absolute inset-x-0 bottom-1.5 flex justify-center">
+            <span className="rounded-full bg-ink/85 px-2 py-0.5 font-mono text-[10px] font-medium text-white backdrop-blur">
+              3× · {Math.round(loupe.box.w)}×{Math.round(loupe.box.h)}
+            </span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, LayoutGrid, Sparkles, Wand2, X } from "lucide-react";
 import { api, Button, cx, Field, Input, Segmented, Switch, Textarea, useToast } from "../ui";
+import { VoiceMic } from "../VoiceMic";
 import {
   drawDesignToCanvas,
   exportDesignToPng,
@@ -216,7 +217,10 @@ export function AiFrameDesigner({
 
             {tab === "ai" ? (
               <div className="space-y-3 rounded-2xl border border-line bg-canvas p-4">
-                <div className="text-xs font-semibold text-ink">Mô tả khung / thiệp bạn muốn AI vẽ</div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-semibold text-ink">Gõ lệnh hoặc nói bằng giọng nói để AI vẽ khung / thiệp</div>
+                  <VoiceMic label="Nói lệnh" onText={(chunk) => setPrompt((v) => (v ? `${v} ${chunk}` : chunk))} />
+                </div>
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <Textarea
                     rows={2}

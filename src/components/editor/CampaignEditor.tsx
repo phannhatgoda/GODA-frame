@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import {
-  ArrowLeft, BarChart3, Check, Copy, Download, Eraser, Eye, ImageUp, Laptop, Link2, Loader2, Lock, Palette, Plus, Rocket, RotateCcw, Smartphone, Sparkles, Trash2, Type, Upload, Wand2, X, Archive,
+  ArrowLeft, BarChart3, Check, Copy, Download, Eraser, Eye, ImageUp, Laptop, Link2, Loader2, Lock, Monitor, Palette, Plus, Rocket, RotateCcw, ScanSearch, Smartphone, Sparkles, Trash2, Type, Upload, Wand2, X, Archive,
 } from "lucide-react";
 import { api, Badge, Button, cx, Field, Input, Segmented, Select, Switch, Textarea, useToast } from "../ui";
 import { FramePlacer } from "./FramePlacer";
@@ -12,9 +12,11 @@ import { useFitBox } from "../useFitBox";
 import { TextEffectsPanel } from "./TextEffects";
 import { TemplateThumb } from "../TemplateThumb";
 import { AiFrameDesigner, type GeneratedFramePayload } from "./AiFrameDesigner";
+import { VoiceMic } from "../VoiceMic";
 import { detectTransparentSlot, loadImage } from "@/lib/client/render";
 import { eraseSlotBackground } from "@/lib/client/cutout";
 import { extractPaletteFromImage } from "@/lib/client/palette";
+import type { LayoutAnalysisResult } from "@/app/api/ai/analyze-layout/route";
 import { DEFAULT_DESIGN, TEXT_FX_DEFAULT, FONTS, TEMPLATE_PRESETS, TEMPLATES, type BgStyle, type CampaignPublic, type Design, type FontId, type FrameConfig, type TemplateId, type TextField, type Theme } from "@/lib/types";
 import type { Features } from "@/lib/features";
 
@@ -81,7 +83,10 @@ export function CampaignEditor({ initial, perms, appUrl, others = [] }: { initia
   const [tab, setTab] = useState<Tab>("frame");
   const [saving, setSaving] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [device, setDevice] = useState<"mobile" | "desktop">("mobile");
-  const [selected, setSelected] = useState<string | null>(null);
+  const [stageMode, setStageMode] = useState<"canvas" | "preview">("canvas");
+  const [designerOpen, setDesignerOpen] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [selected, setSelected] = useState<string | null>("photo");
   const dirty = useRef(false);
   const iframe = useRef<HTMLIFrameElement>(null);
 
@@ -140,14 +145,136 @@ export function CampaignEditor({ initial, perms, appUrl, others = [] }: { initia
 
   const publicUrl = `${appUrl}/f/${c.slug}`;
 
+  function addText() {
+    if (c.config.texts.length >= 6) return;
+    const id = "t" + Date.now().toString(36);
+    const t: TextField = {
+      id,
+      label: c.config.texts.length ? "Chức danh / Đơn vị" : "Họ và tên",
+      placeholder: c.config.texts.length ? "VD: Phòng Marketing" : "VD: Nguyễn Văn An",
+      defaultValue: "",
+      x: Math.round(c.config.width / 2),
+      y: Math.round(c.config.height * (0.62 + c.config.texts.length * 0.08)),
+      maxWidth: Math.round(c.config.width * 0.8),
+      fontSize: Math.round(c.config.width * (c.config.texts.length ? 0.035 : 0.056)),
+      font: "be-vietnam",
+      color: "#17120E",
+      weight: 700,
+      align: "center",
+      uppercase: false,
+      required: c.config.texts.length === 0,
+      ...TEXT_FX_DEFAULT,
+    };
+    setConfig({ texts: [...c.config.texts, t] });
+    setSelected(id);
+  }
+
+  async function analyzeLayoutWithAi() {
+    if (!c.config.frameUrl) {
+      toast("Hãy tải ảnh frame hoặc tạo bằng AI trước", "bad");
+      return;
+    }
+    setAnalyzing(true);
+    try {
+      const img = await loadImage(c.config.frameUrl);
+      const maxDim = 840;
+      const s = Math.min(1, maxDim / Math.max(img.naturalWidth || 1080, img.naturalHeight || 1080));
+      const cv = document.createElement("canvas");
+      cv.width = Math.max(1, Math.round((img.naturalWidth || 1080) * s));
+      cv.height = Math.max(1, Math.round((img.naturalHeight || 1080) * s));
+      const ctx = cv.getContext("2d")!;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(img, 0, 0, cv.width, cv.height);
+      const imageDataUrl = cv.toDataURL("image/jpeg", 0.85);
+
+      const res = await api<{ result: LayoutAnalysisResult }>("/api/ai/analyze-layout", {
+        method: "POST",
+        json: {
+          imageDataUrl,
+          width: c.config.width,
+          height: c.config.height,
+          type: c.type,
+        },
+      });
+      const r = res.result;
+      const patch: Partial<FrameConfig> = {};
+      if (r.photo) {
+        patch.photo = {
+          ...c.config.photo,
+          enabled: r.photo.enabled,
+          x: r.photo.x,
+          y: r.photo.y,
+          w: r.photo.w,
+          h: r.photo.h,
+          shape: r.photo.shape,
+          layer: r.photo.needsCutout ? "above" : c.config.photo.layer,
+        };
+      }
+      if (r.texts && r.texts.length > 0) {
+        patch.texts = r.texts.map((t, i) => ({
+          id: "ai_" + Date.now().toString(36) + "_" + i,
+          label: t.label,
+          placeholder: t.placeholder,
+          defaultValue: "",
+          x: t.x,
+          y: t.y,
+          maxWidth: t.maxWidth,
+          fontSize: t.fontSize,
+          font: t.font || "be-vietnam",
+          color: t.color,
+          weight: t.weight,
+          align: t.align,
+          uppercase: false,
+          required: i === 0,
+          ...TEXT_FX_DEFAULT,
+        }));
+      }
+      setConfig(patch);
+      toast(r.summary || "AI đã tự động nhận diện vùng ảnh và các trường thông tin!");
+    } catch (e) {
+      toast((e as Error).message || "Không thể phân tích bố cục ảnh", "bad");
+    } finally {
+      setAnalyzing(false);
+    }
+  }
+
+  function handleGeneratedFrame(payload: GeneratedFramePayload) {
+    const nextCfg: Partial<FrameConfig> = {
+      frameUrl: payload.url,
+      width: payload.width,
+      height: payload.height,
+      photo: payload.photo,
+    };
+    if (payload.texts.length > 0 && c.config.texts.length === 0) {
+      nextCfg.texts = payload.texts;
+    }
+    setConfig(nextCfg);
+    if (payload.palette.primary) {
+      setTheme({
+        primary: payload.palette.primary,
+        secondary: payload.palette.secondary,
+        background: payload.palette.background,
+        text: payload.palette.text,
+      });
+    }
+    setTab("frame");
+    setStageMode("canvas");
+  }
+
+  const showCanvasStage = tab === "frame" && stageMode === "canvas";
+
   return (
-    <div className="-mx-4 -mt-6 sm:-mx-6 lg:-mx-10 lg:-mt-10">
-      {/* top bar */}
-      <div className="sticky top-14 z-20 flex items-center gap-3 border-b border-line bg-canvas/85 px-4 py-3 backdrop-blur-xl sm:px-6 lg:top-0 lg:px-10">
-        <Link href="/dashboard" className="rounded-lg p-2 hover:bg-black/5"><ArrowLeft className="size-5" /></Link>
-        <div className="min-w-0 flex-1">
-          <input value={c.title} onChange={(e) => setTitle(e.target.value)} className="w-full truncate bg-transparent text-lg font-semibold outline-none" />
-          <div className="flex items-center gap-2 text-xs text-ink-3">
+    <div className="-mx-4 -mt-6 flex flex-col sm:-mx-6 lg:-mx-10 lg:-mb-14 lg:-mt-10 lg:h-dvh lg:overflow-hidden">
+      {/* Top Studio Bar */}
+      <div className="sticky top-14 z-20 flex shrink-0 flex-wrap items-center gap-2.5 border-b border-line bg-white/90 px-4 py-2.5 backdrop-blur-xl sm:px-5 lg:static lg:flex-nowrap">
+        <Link href="/dashboard" className="rounded-lg p-1.5 text-ink-2 transition hover:bg-surface-2 hover:text-ink" title="Quay lại">
+          <ArrowLeft className="size-5" />
+        </Link>
+
+        <div className="min-w-0 flex-1 lg:max-w-[240px] xl:max-w-[280px]">
+          <input value={c.title} onChange={(e) => setTitle(e.target.value)} className="w-full truncate bg-transparent text-[15px] font-semibold text-ink outline-none" />
+          <div className="flex items-center gap-2 text-[11px] text-ink-3">
             {c.status === "published" ? <Badge tone="ok">● Đang chạy</Badge> : c.status === "archived" ? <Badge>Lưu trữ</Badge> : <Badge tone="warn">Bản nháp</Badge>}
             <span className="flex items-center gap-1">
               {saving === "saving" && <><Loader2 className="size-3 animate-spin" /> Đang lưu…</>}
@@ -156,33 +283,161 @@ export function CampaignEditor({ initial, perms, appUrl, others = [] }: { initia
             </span>
           </div>
         </div>
-        <Link href={`/dashboard/c/${c.id}/stats`} className="hidden h-10 items-center gap-2 rounded-xl border border-line bg-white px-3 text-sm font-medium shadow-soft sm:inline-flex"><BarChart3 className="size-4" /> Thống kê</Link>
-        {c.status === "published" ? (
-          <Button variant="secondary" onClick={() => setTab("share")}><Link2 className="size-4" /> <span className="hidden sm:inline">Chia sẻ</span></Button>
-        ) : (
-          <Button onClick={() => setStatus("published")}><Rocket className="size-4" /> Xuất bản</Button>
-        )}
+
+        {/* Center Tabs on desktop */}
+        <div className="order-last w-full lg:order-none lg:mx-auto lg:w-auto">
+          <Segmented<Tab>
+            value={tab}
+            onChange={(next) => {
+              setTab(next);
+              if (next === "frame") setStageMode("canvas");
+            }}
+            className="w-full lg:w-auto"
+            options={[
+              { value: "frame", label: "① Frame & bố cục" },
+              { value: "theme", label: "② Giao diện" },
+              { value: "share", label: "③ Chia sẻ" },
+            ]}
+          />
+        </div>
+
+        <div className="ml-auto flex items-center gap-2">
+          <Button variant="secondary" size="sm" onClick={() => setDesignerOpen(true)} className="hidden sm:inline-flex">
+            <Sparkles className="size-3.5 text-brand" /> AI thiết kế khung
+          </Button>
+          <Link href={`/dashboard/c/${c.id}/stats`} className="hidden h-8 items-center gap-1.5 rounded-xl border border-line bg-white px-3 text-[13px] font-medium text-ink-2 transition hover:border-ink-3/40 hover:text-ink xl:inline-flex">
+            <BarChart3 className="size-3.5" /> Thống kê
+          </Link>
+          {c.status === "published" ? (
+            <Button variant="dark" size="sm" onClick={() => setTab("share")}>
+              <Link2 className="size-3.5" /> <span className="hidden sm:inline">Chia sẻ</span>
+            </Button>
+          ) : (
+            <Button size="sm" onClick={() => setStatus("published")}>
+              <Rocket className="size-3.5" /> Xuất bản
+            </Button>
+          )}
+        </div>
       </div>
 
-      <div className="grid gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:px-10 xl:grid-cols-[minmax(0,1fr)_520px]">
-        <div className="min-w-0">
-          <Segmented<Tab> value={tab} onChange={setTab} className="mb-5 w-full sm:w-auto" options={[{ value: "frame", label: "① Frame & bố cục" }, { value: "theme", label: "② Giao diện trang" }, { value: "share", label: "③ Chia sẻ" }]} />
-          {tab === "frame" && <FrameTab c={c} setConfig={setConfig} setTheme={setTheme} perms={perms} selected={selected} setSelected={setSelected} />}
+      {/* Mobile recommendation notice */}
+      <div className="flex items-center gap-2 border-b border-line bg-brand-50/60 px-4 py-2 text-xs text-ink-2 lg:hidden">
+        <Monitor className="size-4 shrink-0 text-brand" />
+        <span>Mẹo: Trình thiết kế và căn khung hoạt động trực quan, chính xác nhất trên màn hình máy tính (desktop).</span>
+      </div>
+
+      {/* Single-Screen Desktop Studio Workspace */}
+      <div className="grid min-h-0 flex-1 lg:grid-cols-[400px_minmax(0,1fr)] xl:grid-cols-[430px_minmax(0,1fr)]">
+        {/* Left Scrollable Inspector */}
+        <div className="order-2 min-w-0 space-y-4 bg-canvas p-4 sm:p-5 lg:order-1 lg:h-full lg:overflow-y-auto lg:border-r lg:border-line">
+          {tab === "frame" && (
+            <FrameTab
+              c={c}
+              setConfig={setConfig}
+              perms={perms}
+              selected={selected}
+              setSelected={setSelected}
+              onOpenDesigner={() => setDesignerOpen(true)}
+              onAnalyzeLayout={analyzeLayoutWithAi}
+              analyzing={analyzing}
+            />
+          )}
           {tab === "theme" && <ThemeTab title={c.title} frameUrl={c.config.frameUrl} theme={c.theme} setTheme={setTheme} perms={perms} others={others} type={c.type} />}
           {tab === "share" && <ShareTab c={c} setC={setC} setTheme={setTheme} publicUrl={publicUrl} setStatus={setStatus} />}
         </div>
 
-        <div className="lg:sticky lg:top-24 lg:flex lg:h-[calc(100dvh-8rem)] lg:flex-col">
-          <div className="mb-3 flex items-center justify-between">
-            <span className="flex items-center gap-2 text-sm font-semibold"><Eye className="size-4" /> Xem trước trực tiếp</span>
-            <div className="flex items-center gap-2">
-              <Segmented value={device} onChange={setDevice} options={[{ value: "mobile", label: <Smartphone className="size-4" /> }, { value: "desktop", label: <Laptop className="size-4" /> }]} />
-              <a href={`/f/${c.slug}`} target="_blank" className="rounded-lg p-2 text-ink-3 hover:bg-black/5" title="Mở tab mới"><Link2 className="size-4" /></a>
-            </div>
-          </div>
-          <PreviewFrame id={c.id} device={device} iframeRef={iframe} reloadKey={frameKey} />
+        {/* Right Fixed Stage (No vertical page scroll on desktop!) */}
+        <div className="order-1 flex flex-col border-b border-line bg-surface-2/70 p-4 sm:p-5 lg:order-2 lg:h-full lg:min-h-0 lg:overflow-hidden lg:border-b-0">
+          {showCanvasStage ? (
+            <>
+              <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSelected("photo")}
+                    className={cx("flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition", selected === "photo" ? "bg-brand text-white shadow-sm" : "border border-line bg-white text-ink-2 hover:text-ink")}
+                  >
+                    <ImageUp className="size-3.5" /> Vùng ảnh
+                  </button>
+                  {c.config.texts.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setSelected(t.id)}
+                      className={cx("flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition", selected === t.id ? "bg-blue-600 text-white shadow-sm" : "border border-line bg-white text-ink-2 hover:text-ink")}
+                    >
+                      <Type className="size-3.5" /> {t.label}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={addText}
+                    disabled={c.config.texts.length >= 6}
+                    className="flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-ink-3/40 bg-white/80 px-3 py-1.5 text-xs font-medium text-ink-2 transition hover:border-ink hover:text-ink disabled:opacity-40"
+                  >
+                    <Plus className="size-3.5" /> Thêm chữ
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <Button variant="secondary" size="sm" onClick={analyzeLayoutWithAi} loading={analyzing} title="AI tự quét ảnh thiết kế để đặt đúng vùng ảnh tròn/vuông và vùng nhập tên">
+                    <ScanSearch className="size-3.5 text-brand" /> AI nhận diện vùng
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={() => setStageMode("preview")}>
+                    <Eye className="size-3.5" /> Xem trước
+                  </Button>
+                </div>
+              </div>
+
+              <div className="flex min-h-0 flex-1 items-center justify-center">
+                <div
+                  className="w-full"
+                  style={{
+                    maxWidth: `min(540px, calc((100dvh - 12.5rem) * ${c.config.width / Math.max(1, c.config.height)}))`,
+                  }}
+                >
+                  <FramePlacer cfg={c.config} onChange={(n) => setConfig(n)} selected={selected} onSelect={setSelected} />
+                </div>
+              </div>
+
+              <div className="mt-2.5 flex shrink-0 items-center justify-between text-[11.5px] text-ink-3">
+                <span>Kéo các góc để phóng to kính lúp 3× căn chính xác từng pixel · Phím mũi tên để dịch 1px</span>
+                <span className="font-mono">{c.config.width}×{c.config.height}px</span>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  {tab === "frame" && (
+                    <Button variant="secondary" size="sm" onClick={() => setStageMode("canvas")}>
+                      <ArrowLeft className="size-3.5" /> Quay lại chỉnh bố cục
+                    </Button>
+                  )}
+                  <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+                    <Eye className="size-4 text-brand" /> Xem trước trực tiếp
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Segmented value={device} onChange={setDevice} options={[{ value: "mobile", label: <Smartphone className="size-4" /> }, { value: "desktop", label: <Laptop className="size-4" /> }]} />
+                  <a href={`/f/${c.slug}`} target="_blank" className="rounded-lg border border-line bg-white p-2 text-ink-3 transition hover:text-ink" title="Mở tab mới">
+                    <Link2 className="size-4" />
+                  </a>
+                </div>
+              </div>
+              <PreviewFrame id={c.id} device={device} iframeRef={iframe} reloadKey={frameKey} />
+            </>
+          )}
         </div>
       </div>
+
+      <AiFrameDesigner
+        open={designerOpen}
+        defaultType={c.type}
+        campaignTitle={c.title}
+        onClose={() => setDesignerOpen(false)}
+        onApply={handleGeneratedFrame}
+      />
     </div>
   );
 }
@@ -210,22 +465,25 @@ function PreviewFrame({ id, device, iframeRef, reloadKey }: { id: string; device
 function FrameTab({
   c,
   setConfig,
-  setTheme,
   perms,
   selected,
   setSelected,
+  onOpenDesigner,
+  onAnalyzeLayout,
+  analyzing,
 }: {
   c: CampaignPublic;
   setConfig: (p: Partial<FrameConfig>) => void;
-  setTheme: (p: Partial<Theme>) => void;
   perms: Features;
   selected: string | null;
   setSelected: (s: string | null) => void;
+  onOpenDesigner: () => void;
+  onAnalyzeLayout: () => void;
+  analyzing: boolean;
 }) {
   const cfg = c.config;
   const toast = useToast();
   const [uploading, setUploading] = useState(false);
-  const [designerOpen, setDesignerOpen] = useState(false);
   const [needsCutout, setNeedsCutout] = useState(false);
   const [cutMode, setCutMode] = useState<"smart" | "exact">("smart");
   const [tolerance, setTolerance] = useState(36);
@@ -252,9 +510,8 @@ function FrameTab({
           if (c.type === "avatar") {
             next.photo = { ...cfg.photo, enabled: true, x: Math.round(W * 0.2), y: Math.round(H * 0.2), w: Math.round(W * 0.6), h: Math.round(H * 0.6), layer: "above" };
           }
-          toast("Ảnh chưa có vùng trong suốt — bạn có thể dùng AI xoá nền vùng ảnh bên dưới");
+          toast("Ảnh chưa có vùng trong suốt — bấm AI nhận diện vùng hoặc AI xoá nền bên dưới");
         }
-        // keep text fields inside new bounds
         next.texts = cfg.texts.map((t) => ({ ...t, x: Math.min(t.x, W - 20), y: Math.min(t.y, H - 20), maxWidth: Math.min(t.maxWidth, W) }));
       }
       setConfig(next);
@@ -315,110 +572,64 @@ function FrameTab({
     toast("Đã khôi phục ảnh frame gốc");
   }
 
-  function handleGeneratedFrame(payload: GeneratedFramePayload) {
-    setUndoFrameUrl(null);
-    setNeedsCutout(false);
-    const nextCfg: Partial<FrameConfig> = {
-      frameUrl: payload.url,
-      width: payload.width,
-      height: payload.height,
-      photo: payload.photo,
-    };
-    if (payload.texts.length > 0 && cfg.texts.length === 0) {
-      nextCfg.texts = payload.texts;
-    }
-    setConfig(nextCfg);
-    if (payload.palette.primary) {
-      setTheme({
-        primary: payload.palette.primary,
-        secondary: payload.palette.secondary,
-        background: payload.palette.background,
-        text: payload.palette.text,
-      });
-    }
-  }
-
-  function addText() {
-    if (cfg.texts.length >= 6) return;
-    const id = "t" + Date.now().toString(36);
-    const t: TextField = {
-      id, label: cfg.texts.length ? "Chức danh / Đơn vị" : "Tên của bạn", placeholder: cfg.texts.length ? "VD: Phòng Marketing" : "VD: Nguyễn Văn An", defaultValue: "",
-      x: Math.round(cfg.width / 2), y: Math.round(cfg.height * (0.6 + cfg.texts.length * 0.08)), maxWidth: Math.round(cfg.width * 0.8),
-      fontSize: Math.round(cfg.width * (cfg.texts.length ? 0.035 : 0.06)), font: "be-vietnam", color: "#17120E", weight: 700, align: "center", uppercase: false, required: cfg.texts.length === 0, ...TEXT_FX_DEFAULT,
-    };
-    setConfig({ texts: [...cfg.texts, t] });
-    setSelected(id);
-  }
   const updText = (id: string, p: Partial<TextField>) => setConfig({ texts: cfg.texts.map((t) => (t.id === id ? { ...t, ...p } : t)) });
   const sel = cfg.texts.find((t) => t.id === selected);
 
   return (
-    <div className="space-y-5">
-      <section className="rounded-2xl border border-line bg-white p-5 shadow-soft">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="space-y-4">
+      <section className="rounded-2xl border border-line bg-white p-4 shadow-soft">
+        <div className="flex items-start justify-between gap-2">
           <div>
-            <h3 className="font-semibold">File frame</h3>
-            <p className="text-sm text-ink-3">Hỗ trợ PNG, JPG, WebP (khuyến nghị 1080×1080 cho avatar, 1080×1350 cho thiệp). Nếu ảnh JPG chưa xoá nền ô trống, dùng AI đục lỗ bên dưới.</p>
+            <h3 className="text-sm font-semibold text-ink">File frame & Thiết kế AI</h3>
+            <p className="mt-0.5 text-xs text-ink-3">Tải PNG/JPG hoặc tự vẽ khung & thiệp bằng AI.</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={() => setDesignerOpen(true)}>
-              <Sparkles className="size-4 text-brand" /> Thiết kế bằng AI & Kho mẫu
-            </Button>
-            <Button onClick={() => fileRef.current?.click()} loading={uploading}><Upload className="size-4" /> Tải frame lên</Button>
-          </div>
+          <Button size="sm" onClick={() => fileRef.current?.click()} loading={uploading}><Upload className="size-3.5" /> Tải lên</Button>
           <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { onUpload(e.target.files?.[0]); e.target.value = ""; }} />
         </div>
+
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <Button variant="secondary" size="sm" onClick={onOpenDesigner} className="w-full justify-center">
+            <Sparkles className="size-3.5 text-brand" /> AI vẽ khung / mẫu
+          </Button>
+          <Button variant="secondary" size="sm" onClick={onAnalyzeLayout} loading={analyzing} className="w-full justify-center">
+            <ScanSearch className="size-3.5 text-brand" /> AI quét vùng ảnh/chữ
+          </Button>
+        </div>
+
         {needsCutout && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-900">
-            <span>Ảnh tải lên chưa có ô trong suốt (ví dụ ảnh JPG hoặc ô trống chưa xoá nền). Kéo vùng ảnh vào đúng ô rồi bấm <b>AI xoá nền vùng chọn</b>.</span>
-            <Button size="sm" onClick={runAiSlotCutout} loading={cutting}>
-              <Eraser className="size-3.5" /> AI xoá nền ngay
+          <div className="mt-3 flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900">
+            <span>Ảnh chưa có ô trong suốt (ví dụ JPG hoặc ô trống chưa xoá nền). Kéo vùng ảnh bên phải rồi bấm xoá nền.</span>
+            <Button size="sm" onClick={runAiSlotCutout} loading={cutting} className="w-fit">
+              <Eraser className="size-3.5" /> AI xoá nền vùng ảnh ngay
             </Button>
           </div>
         )}
-        <div className="mt-4 flex gap-2 overflow-x-auto scrollbar-none">
+
+        <div className="mt-3 flex gap-2 overflow-x-auto scrollbar-none">
           {SAMPLES.map((s) => (
-            <button key={s.url} onClick={() => { setUndoFrameUrl(null); applyFrame(s.url); }} className={cx("shrink-0 rounded-xl border-2 p-1 text-center", cfg.frameUrl === s.url ? "border-brand" : "border-line")}>
+            <button key={s.url} onClick={() => { setUndoFrameUrl(null); applyFrame(s.url); }} className={cx("shrink-0 cursor-pointer rounded-xl border-2 p-1 text-center transition", cfg.frameUrl === s.url ? "border-brand" : "border-line hover:border-ink-3/40")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={s.url} alt="" className="checker h-16 w-16 rounded-lg object-contain" />
-              <span className="mt-1 block text-[11px] font-medium text-ink-2">{s.label}</span>
+              <img src={s.url} alt="" className="checker h-14 w-14 rounded-lg object-contain" />
+              <span className="mt-1 block text-[10.5px] font-medium text-ink-2">{s.label}</span>
             </button>
           ))}
         </div>
       </section>
 
-      <AiFrameDesigner
-        open={designerOpen}
-        defaultType={c.type}
-        campaignTitle={c.title}
-        onClose={() => setDesignerOpen(false)}
-        onApply={handleGeneratedFrame}
-      />
-
-      <section className="rounded-2xl border border-line bg-white p-5 shadow-soft">
+      <section className="rounded-2xl border border-line bg-white p-4 shadow-soft">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="font-semibold">Bố cục</h3>
-          <span className="text-xs text-ink-3">{cfg.width}×{cfg.height}px · Kéo thả để đặt vị trí</span>
-        </div>
-        <div className="mx-auto max-w-[520px]">
-          <FramePlacer cfg={cfg} onChange={(n) => setConfig(n)} selected={selected} onSelect={setSelected} />
-        </div>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button onClick={() => setSelected("photo")} className={cx("flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold", selected === "photo" ? "bg-brand text-white" : "bg-stone-100")}><ImageUp className="size-3.5" />Vùng ảnh</button>
-          {cfg.texts.map((t) => (
-            <button key={t.id} onClick={() => setSelected(t.id)} className={cx("flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold", selected === t.id ? "bg-blue-600 text-white" : "bg-stone-100")}><Type className="size-3.5" />{t.label}</button>
-          ))}
-          <button onClick={addText} disabled={cfg.texts.length >= 6} className="flex items-center gap-1.5 rounded-full border border-dashed border-stone-300 px-3 py-1.5 text-xs font-semibold text-ink-2 disabled:opacity-40"><Plus className="size-3.5" />Thêm trường chữ</button>
+          <h3 className="text-sm font-semibold text-ink">{sel ? `Chỉnh trường: ${sel.label}` : "Tuỳ chỉnh vùng ảnh"}</h3>
+          <span className="text-[11px] text-ink-3">{sel ? "Văn bản" : "Khung ảnh"}</span>
         </div>
 
         {(selected === "photo" || !selected) && (
-          <div className="mt-5 space-y-4 border-t border-line pt-5">
+          <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div><div className="text-sm font-semibold">Cho khách tải ảnh</div><div className="text-xs text-ink-3">Tắt nếu thiệp chỉ cần nhập tên</div></div>
               <Switch checked={cfg.photo.enabled} onChange={(v) => setConfig({ photo: { ...cfg.photo, enabled: v } })} />
             </div>
             {cfg.photo.enabled && (
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-3.5">
                 <Field label="Hình dạng vùng ảnh">
                   <Segmented className="w-full" value={cfg.photo.shape} onChange={(v) => setConfig({ photo: { ...cfg.photo, shape: v } })} options={[{ value: "rect", label: "Vuông" }, { value: "rounded", label: "Bo góc" }, { value: "circle", label: "Tròn" }]} />
                 </Field>
@@ -704,15 +915,16 @@ function ThemeTab({ title, frameUrl, theme, setTheme, perms, others, type }: { t
           <Badge tone="brand">v2 AI</Badge>
         </div>
         <p className="mt-1 text-xs text-ink-3">Nhập yêu cầu bằng tiếng Việt để AI tự đổi màu, chọn mẫu, viết lại tiêu đề và caption mẫu ngay lập tức.</p>
-        <div className="mt-3 flex gap-2">
+        <div className="mt-3 flex items-center gap-2">
           <Input
             value={aiInput}
             onChange={(e) => setAiInput(e.target.value)}
-            placeholder="Ví dụ: Đổi sang tông xanh công nghệ và viết lời dẫn ngắn gọn hơn..."
+            placeholder="Gõ hoặc nói: Đổi sang tông xanh công nghệ..."
             className="h-10 text-sm"
             onKeyDown={(e) => e.key === "Enter" && runCoEditor()}
           />
-          <Button size="md" loading={aiBusy} disabled={aiInput.trim().length < 3} onClick={() => runCoEditor()}>
+          <VoiceMic onText={(chunk) => setAiInput((v) => (v ? `${v} ${chunk}` : chunk))} className="h-10 shrink-0 px-2.5" />
+          <Button size="md" loading={aiBusy} disabled={aiInput.trim().length < 3} onClick={() => runCoEditor()} className="shrink-0">
             <Wand2 className="size-4" /> Áp dụng
           </Button>
         </div>

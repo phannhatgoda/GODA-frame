@@ -1,8 +1,10 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowRight, Check, Lock, Mail, Sparkles, UserRoundCheck, Wand2 } from "lucide-react";
+import { ArrowRight, Check, LayoutGrid, Lock, Mail, Sparkles, UserRoundCheck, Wand2 } from "lucide-react";
 import { api, Button, cx, Field, Input, Textarea, useToast } from "./ui";
+import { VoiceMic } from "./VoiceMic";
+import { AiFrameDesigner, type GeneratedFramePayload } from "./editor/AiFrameDesigner";
 import { TEMPLATES, type BgStyle, type FontId, type TemplateId } from "@/lib/types";
 import { TemplateThumb } from "./TemplateThumb";
 
@@ -43,6 +45,8 @@ export function NewCampaign({ canInvite, premium }: { canInvite: boolean; premiu
   const [aiPrompt, setAiPrompt] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
   const [aiDraft, setAiDraft] = useState<AiSuggestion | null>(null);
+  const [designerOpen, setDesignerOpen] = useState(false);
+  const [designedFrame, setDesignedFrame] = useState<GeneratedFramePayload | null>(null);
 
   async function runAiArchitect(override?: string) {
     const p = (override ?? aiPrompt).trim();
@@ -87,7 +91,18 @@ export function NewCampaign({ canInvite, premium }: { canInvite: boolean; premiu
         : undefined;
       const r = await api<{ id: string }>("/api/campaigns", {
         method: "POST",
-        json: { type, title, template, themePatch },
+        json: {
+          type,
+          title,
+          template,
+          themePatch: designedFrame?.palette.primary
+            ? { ...(themePatch ?? {}), ...designedFrame.palette }
+            : themePatch,
+          frameUrl: designedFrame?.url,
+          frameWidth: designedFrame?.width,
+          frameHeight: designedFrame?.height,
+          photoSlot: designedFrame?.photo,
+        },
       });
       router.push(`/dashboard/c/${r.id}`);
     } catch (e) {
@@ -106,13 +121,31 @@ export function NewCampaign({ canInvite, premium }: { canInvite: boolean; premiu
               <Sparkles className="size-3.5" /> Trợ lý AI v2 · Tạo tự động
             </div>
             <h2 className="mt-2.5 text-lg font-semibold tracking-[-0.015em] text-ink">
-              Mô tả sự kiện bằng 1 câu — AI tự dựng trọn bộ chiến dịch
+              Gõ lệnh hoặc nói bằng giọng nói — AI tự dựng trọn bộ chiến dịch & khung ảnh
             </h2>
             <p className="mt-1 text-sm text-ink-3">
               Tự động chọn loại khung, giao diện mẫu, bảng màu, tiêu đề, lời dẫn, hashtag và caption mẫu cho khách.
             </p>
           </div>
+          <div className="flex items-center gap-2">
+            <VoiceMic label="Nói lệnh" onText={(chunk) => setAiPrompt((v) => (v ? `${v} ${chunk}` : chunk))} />
+            <Button variant="secondary" size="sm" onClick={() => setDesignerOpen(true)}>
+              <LayoutGrid className="size-3.5 text-brand" /> Thiết kế khung AI & Kho mẫu
+            </Button>
+          </div>
         </div>
+
+        {designedFrame && (
+          <div className="mt-3 flex items-center gap-3 rounded-xl border border-brand/25 bg-brand-50/35 p-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={designedFrame.url} alt="" className="checker size-14 rounded-lg border border-line object-contain" />
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-semibold text-brand">Đã thiết kế sẵn khung PNG trong suốt bằng AI</div>
+              <div className="text-xs text-ink-2">Sẽ tự động áp dụng ngay khi bạn bấm Tạo chiến dịch.</div>
+            </div>
+            <Button variant="ghost" size="sm" onClick={() => setDesignerOpen(true)}>Sửa khung</Button>
+          </div>
+        )}
 
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
           <Textarea
@@ -265,6 +298,16 @@ export function NewCampaign({ canInvite, premium }: { canInvite: boolean; premiu
           )}
         </aside>
       </div>
+      <AiFrameDesigner
+        open={designerOpen}
+        defaultType={type}
+        campaignTitle={title || "Sự kiện doanh nghiệp 2026"}
+        onClose={() => setDesignerOpen(false)}
+        onApply={(payload) => {
+          setDesignedFrame(payload);
+          if (!title.trim()) setTitle("Chiến dịch thiết kế AI");
+        }}
+      />
     </div>
   );
 }

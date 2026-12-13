@@ -26,6 +26,20 @@ const schema = z.object({
       caption: z.string().max(400).optional(),
     })
     .optional(),
+  frameUrl: z.string().max(500).optional(),
+  frameWidth: z.number().int().min(100).max(4000).optional(),
+  frameHeight: z.number().int().min(100).max(4000).optional(),
+  photoSlot: z
+    .object({
+      enabled: z.boolean(),
+      x: z.number(),
+      y: z.number(),
+      w: z.number(),
+      h: z.number(),
+      shape: z.enum(["rect", "rounded", "circle"]),
+      layer: z.enum(["below", "above"]),
+    })
+    .optional(),
 });
 
 export const POST = handle(async (req: Request) => {
@@ -41,6 +55,10 @@ export const POST = handle(async (req: Request) => {
   if (TEMPLATES[tpl].premium && !user.perms.premiumTemplates) tpl = "aura";
   Object.assign(theme, { template: tpl }, TEMPLATE_PRESETS[tpl], body.themePatch ?? {});
   const config = defaultConfig(body.type);
+  if (body.frameUrl) config.frameUrl = body.frameUrl;
+  if (body.frameWidth) config.width = body.frameWidth;
+  if (body.frameHeight) config.height = body.frameHeight;
+  if (body.photoSlot) config.photo = body.photoSlot;
 
   const id = nanoid(12);
   const now = Date.now();

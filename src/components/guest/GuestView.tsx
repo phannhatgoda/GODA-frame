@@ -70,58 +70,122 @@ interface Skin {
 }
 
 function skinFor(t: Theme, type: string, dark: boolean): Skin {
-  const glassSurface = dark ? "bg-white/10 ring-1 ring-white/15 backdrop-blur-xl" : "bg-white/70 ring-1 ring-black/5 backdrop-blur-xl";
+  const glassSurface = dark
+    ? "bg-white/[0.09] ring-1 ring-white/15 shadow-[0_12px_36px_rgba(0,0,0,0.22)] backdrop-blur-2xl"
+    : "bg-white/80 ring-1 ring-black/[0.06] shadow-[0_8px_28px_rgba(17,17,16,0.06)] backdrop-blur-2xl";
   switch (t.template) {
     case "bold":
       return {
-        surface: dark ? "bg-white/10 ring-1 ring-white/10" : "bg-white shadow-soft ring-1 ring-black/5",
-        headline: "font-extrabold tracking-tight",
-        decor: <div className="pointer-events-none absolute inset-x-0 top-0 h-[38%] lg:inset-y-0 lg:left-0 lg:h-auto lg:w-[440px]" style={{ background: t.coverUrl ? `linear-gradient(#0006,#0006), url(${JSON.stringify(t.coverUrl).slice(1, -1)}) center/cover` : `linear-gradient(135deg, ${t.primary}, ${t.secondary})` }} />,
+        surface: dark ? "bg-white/10 ring-1 ring-white/12 backdrop-blur-xl" : "bg-white shadow-lift ring-1 ring-black/[0.06]",
+        headline: "font-bold tracking-[-0.03em]",
+        decor: (
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 h-[38%] overflow-hidden lg:inset-y-0 lg:left-0 lg:h-auto lg:w-[440px]"
+            style={{
+              background: t.coverUrl
+                ? `linear-gradient(180deg, rgba(0,0,0,.38), rgba(0,0,0,.52)), url(${JSON.stringify(t.coverUrl).slice(1, -1)}) center/cover`
+                : `linear-gradient(145deg, ${t.primary} 0%, color-mix(in oklab, ${t.primary} 72%, ${t.secondary}) 100%)`,
+            }}
+          >
+            <div className="studio-grid-dark absolute inset-0 opacity-45" />
+          </div>
+        ),
         pageClass: "bold-skin",
       };
     case "glass":
-      return { surface: "bg-white/15 ring-1 ring-white/30 backdrop-blur-xl text-white", headline: "font-bold tracking-tight drop-shadow-sm" };
+      return {
+        surface: "bg-white/[0.14] ring-1 ring-white/30 shadow-[0_12px_40px_rgba(0,0,0,0.16)] backdrop-blur-2xl text-white",
+        headline: "font-bold tracking-[-0.025em] drop-shadow-[0_2px_12px_rgba(0,0,0,0.15)]",
+        decor: (
+          <div
+            className="pointer-events-none absolute inset-0 opacity-35"
+            style={{ background: "radial-gradient(65% 55% at 50% 0%, rgba(255,255,255,0.45), transparent 70%)" }}
+          />
+        ),
+      };
     case "festive":
       return {
-        surface: "bg-black/20 ring-1 backdrop-blur-md",
-        headline: "font-bold tracking-tight",
-        eyebrow: type === "invitation" ? "Trân trọng kính mời" : "Chung vui",
+        surface: "bg-black/25 ring-1 ring-white/15 shadow-[0_14px_38px_rgba(0,0,0,0.28)] backdrop-blur-xl",
+        headline: "font-bold tracking-[-0.02em]",
+        eyebrow: type === "invitation" ? "Trân trọng kính mời" : "Cùng chung vui",
         decor: (
           <>
-            <div className="pointer-events-none absolute inset-0 opacity-[.18]" style={{ backgroundImage: `radial-gradient(${t.secondary} 1.2px, transparent 1.6px)`, backgroundSize: "22px 22px" }} />
-            <div className="pointer-events-none absolute -right-24 -top-24 size-80 rounded-full border-[18px] opacity-25" style={{ borderColor: t.secondary }} />
-            <div className="pointer-events-none absolute -bottom-28 -left-20 size-96 rounded-full border-[22px] opacity-20" style={{ borderColor: t.secondary }} />
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{ background: `radial-gradient(60% 50% at 50% 25%, ${t.secondary}24, transparent 70%)` }}
+            />
+            <div
+              className="pointer-events-none absolute inset-3 rounded-[calc(var(--r)*0.9)] border lg:inset-5"
+              style={{ borderColor: t.secondary + "45" }}
+            />
+            <div
+              className="pointer-events-none absolute inset-5 rounded-[calc(var(--r)*0.75)] border lg:inset-7"
+              style={{ borderColor: t.secondary + "22" }}
+            />
           </>
         ),
       };
     case "mono":
-      return { surface: dark ? "bg-white/5 ring-1 ring-white/20" : "bg-white ring-1 ring-black", headline: "font-extrabold uppercase tracking-tight", eyebrow: type === "invitation" ? "Invitation" : "Frame" };
+      return {
+        surface: dark ? "bg-white/[0.06] ring-1 ring-white/20 backdrop-blur-md" : "bg-white ring-1 ring-black/15 shadow-[0_6px_24px_rgba(0,0,0,0.05)]",
+        headline: "font-bold tracking-[-0.035em]",
+        eyebrow: type === "invitation" ? "Thư mời" : "Frame",
+        decor: <div className={cx("pointer-events-none absolute inset-0 opacity-60", dark ? "studio-grid-dark" : "studio-grid")} />,
+      };
     case "studio":
       return {
-        surface: "bg-white/[.07] ring-1 ring-white/10 backdrop-blur",
-        headline: "font-bold tracking-tight",
-        eyebrow: type === "invitation" ? "Thư mời" : "Frame avatar",
+        surface: "bg-white/[0.065] ring-1 ring-white/12 shadow-[0_18px_44px_rgba(0,0,0,0.38)] backdrop-blur-2xl",
+        headline: "font-bold tracking-[-0.03em]",
+        eyebrow: type === "invitation" ? "Thư mời" : "Studio Frame",
+        decor: (
+          <>
+            <div className="studio-grid-dark pointer-events-none absolute inset-0 opacity-65" />
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{ background: `radial-gradient(55% 45% at 50% 0%, ${t.primary}28, transparent 70%)` }}
+            />
+            <span className="pointer-events-none absolute left-5 top-5 size-4 border-l border-t border-white/25 lg:left-8 lg:top-8" />
+            <span className="pointer-events-none absolute right-5 top-5 size-4 border-r border-t border-white/25 lg:right-8 lg:top-8" />
+            <span className="pointer-events-none absolute bottom-5 left-5 size-4 border-b border-l border-white/25 lg:bottom-8 lg:left-8" />
+            <span className="pointer-events-none absolute bottom-5 right-5 size-4 border-b border-r border-white/25 lg:bottom-8 lg:right-8" />
+          </>
+        ),
       };
     case "paper":
       return {
-        surface: dark ? "bg-white/10 ring-1 ring-white/10" : "bg-white/70 ring-1 backdrop-blur",
-        headline: "font-normal",
+        surface: dark ? "bg-white/10 ring-1 ring-white/12 backdrop-blur-xl" : "bg-white/85 ring-1 ring-black/[0.08] shadow-[0_8px_28px_rgba(42,26,16,0.06)] backdrop-blur-xl",
+        headline: "font-semibold tracking-[-0.015em]",
         eyebrow: type === "invitation" ? "Trân trọng kính mời" : "Cùng tham gia",
-        decor: <div className="pointer-events-none absolute inset-3 rounded-[calc(var(--r)*.8)] border lg:inset-5" style={{ borderColor: t.primary + "40" }} />,
+        decor: (
+          <>
+            <div className="pointer-events-none absolute inset-3 rounded-[calc(var(--r)*.8)] border lg:inset-5" style={{ borderColor: t.primary + "38" }} />
+            <div className="pointer-events-none absolute inset-4 rounded-[calc(var(--r)*.7)] border lg:inset-7" style={{ borderColor: t.primary + "1c" }} />
+          </>
+        ),
       };
     case "neon":
       return {
-        surface: "bg-white/[.06] ring-1 ring-white/15 backdrop-blur",
-        headline: "font-extrabold tracking-tight",
+        surface: "bg-black/45 ring-1 ring-white/18 shadow-[0_14px_40px_rgba(0,0,0,0.45)] backdrop-blur-2xl",
+        headline: "font-bold tracking-[-0.03em]",
         decor: (
           <>
-            <div className="pointer-events-none absolute -left-32 top-10 size-[420px] rounded-full opacity-30 blur-[110px]" style={{ background: t.primary }} />
-            <div className="pointer-events-none absolute -right-32 bottom-0 size-[420px] rounded-full opacity-30 blur-[110px]" style={{ background: t.secondary }} />
+            <div className="studio-grid-dark pointer-events-none absolute inset-0 opacity-50" />
+            <div className="pointer-events-none absolute -left-24 top-8 size-[380px] rounded-full opacity-28 blur-[120px]" style={{ background: t.primary }} />
+            <div className="pointer-events-none absolute -right-24 bottom-0 size-[380px] rounded-full opacity-25 blur-[120px]" style={{ background: t.secondary }} />
           </>
         ),
       };
     default:
-      return { surface: glassSurface, headline: "font-bold tracking-tight" };
+      return {
+        surface: glassSurface,
+        headline: "font-bold tracking-[-0.028em]",
+        decor: (
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{ background: `radial-gradient(60% 45% at 50% 0%, ${t.primary}18, transparent 70%)` }}
+          />
+        ),
+      };
   }
 }
 
