@@ -212,6 +212,18 @@ export function NewCampaign({ canInvite, premium }: { canInvite: boolean; premiu
                 <div className="mt-0.5 line-clamp-1 text-ink-2">{aiDraft.caption}</div>
               </div>
             </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-brand/15 pt-3.5">
+              <span className="text-xs text-ink-2">Sẵn sàng mở trình thiết kế 1 màn hình để chỉnh bố cục, khung ảnh & xuất bản.</span>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="secondary" size="sm" onClick={() => setDesignerOpen(true)}>
+                  <Sparkles className="size-3.5 text-brand" /> Vẽ ảnh khung AI từ mô tả này
+                </Button>
+                <Button type="button" size="sm" loading={loading} onClick={create}>
+                  Mở Studio & Chỉnh sửa ngay <ArrowRight className="size-3.5" />
+                </Button>
+              </div>
+            </div>
           </div>
         )}
       </section>
@@ -302,6 +314,7 @@ export function NewCampaign({ canInvite, premium }: { canInvite: boolean; premiu
         open={designerOpen}
         defaultType={type}
         campaignTitle={title || "Sự kiện doanh nghiệp 2026"}
+        initialPrompt={aiPrompt}
         onClose={() => setDesignerOpen(false)}
         onApply={(payload) => {
           setDesignedFrame(payload);

@@ -224,19 +224,21 @@ export function AiFrameDesigner({
   open,
   defaultType,
   campaignTitle,
+  initialPrompt,
   onClose,
   onApply,
 }: {
   open: boolean;
   defaultType: "avatar" | "invitation";
   campaignTitle: string;
+  initialPrompt?: string;
   onClose: () => void;
   onApply: (payload: GeneratedFramePayload) => void;
 }) {
   const toast = useToast();
   const [tab, setTab] = useState<"ai" | "gallery" | "layers">("ai");
   const [filter, setFilter] = useState<"all" | "avatar" | "invitation">("all");
-  const [prompt, setPrompt] = useState("");
+  const [prompt, setPrompt] = useState(initialPrompt || "");
   const [aiBusy, setAiBusy] = useState(false);
   const [applying, setApplying] = useState(false);
   const [syncTheme, setSyncTheme] = useState(true);
@@ -267,10 +269,11 @@ export function AiFrameDesigner({
 
   useEffect(() => {
     if (!open) return;
+    if (initialPrompt && !prompt.trim()) setPrompt(initialPrompt);
     api<{ provider: string; imageProvider: string; label: string }>("/api/ai/status")
       .then(setAiInfo)
       .catch(() => {});
-  }, [open]);
+  }, [open, initialPrompt, prompt]);
 
   useEffect(() => {
     if (!open) return;
