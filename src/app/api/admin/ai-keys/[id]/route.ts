@@ -10,6 +10,7 @@ const patchSchema = z.object({
   baseUrl: z.string().trim().max(300).optional(),
   vision: z.boolean().optional(),
   enabled: z.boolean().optional(),
+  userIds: z.array(z.string().max(60)).max(200).optional(),
   move: z.enum(["up", "down"]).optional(),
 });
 

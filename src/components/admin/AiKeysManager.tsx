@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Trash2,
+  Users,
   XCircle,
   Zap,
 } from "lucide-react";
@@ -122,12 +123,113 @@ function ModelPickerList({
   );
 }
 
+export interface SimpleUser {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+}
+
+function UserScopePicker({
+  users,
+  selected,
+  onChange,
+}: {
+  users: SimpleUser[];
+  selected: string[];
+  onChange: (ids: string[]) => void;
+}) {
+  const [q, setQ] = useState("");
+  const isDedicated = selected.length > 0;
+  const [mode, setMode] = useState<"all" | "users">(isDedicated ? "users" : "all");
+
+  const filtered = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    if (!s) return users;
+    return users.filter((u) => u.name.toLowerCase().includes(s) || u.email.toLowerCase().includes(s));
+  }, [users, q]);
+
+  function toggleUser(id: string) {
+    if (selected.includes(id)) onChange(selected.filter((x) => x !== id));
+    else onChange([...selected, id]);
+  }
+
+  return (
+    <div className="space-y-2.5 rounded-xl border border-line bg-canvas p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-ink">Phạm vi sử dụng khoá AI</span>
+        <div className="inline-flex rounded-lg border border-line bg-white p-0.5 text-[11px] font-medium">
+          <button
+            type="button"
+            onClick={() => {
+              setMode("all");
+              onChange([]);
+            }}
+            className={cx("cursor-pointer rounded-md px-2.5 py-1 transition", mode === "all" ? "bg-ink text-white" : "text-ink-2 hover:text-ink")}
+          >
+            Tất cả người dùng
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode("users")}
+            className={cx("cursor-pointer rounded-md px-2.5 py-1 transition", mode === "users" ? "bg-ink text-white" : "text-ink-2 hover:text-ink")}
+          >
+            Cấp riêng ({selected.length})
+          </button>
+        </div>
+      </div>
+
+      {mode === "all" ? (
+        <p className="text-[11px] text-ink-3">Mọi người dùng trên hệ thống đều tự động dùng chung khoá này mà không cần tự gắn API Key.</p>
+      ) : (
+        <div className="space-y-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink-3" />
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Tìm người dùng theo tên hoặc email..."
+              className="h-8 w-full rounded-lg border border-line bg-white pl-8 pr-2.5 text-xs outline-none focus:border-brand"
+            />
+          </div>
+          <div className="max-h-36 space-y-1 overflow-y-auto rounded-lg border border-line bg-white p-1.5">
+            {filtered.map((u) => {
+              const checked = selected.includes(u.id);
+              return (
+                <label
+                  key={u.id}
+                  className={cx(
+                    "flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs transition",
+                    checked ? "bg-brand-50 text-ink" : "hover:bg-canvas",
+                  )}
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <input type="checkbox" checked={checked} onChange={() => toggleUser(u.id)} className="size-3.5 rounded" />
+                    <span className="truncate font-medium">{u.name}</span>
+                    <span className="truncate text-[11px] text-ink-3">{u.email}</span>
+                  </span>
+                </label>
+              );
+            })}
+            {filtered.length === 0 && <div className="py-2 text-center text-[11px] text-ink-3">Không tìm thấy người dùng</div>}
+          </div>
+          <p className="text-[11px] text-ink-3">
+            Chỉ những người dùng được tích chọn mới dùng khoá này (ưu tiên cao hơn khoá dùng chung).
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function AiKeysManager({
   initial,
+  users = [],
   envProviders,
   canEdit,
 }: {
   initial: AiKeyPublic[];
+  users?: SimpleUser[];
   envProviders: string[];
   canEdit: boolean;
 }) {
@@ -139,19 +241,23 @@ export function AiKeysManager({
   const [model, setModel] = useState(KIND_INFO.gemini.defaultModel);
   const [baseUrl, setBaseUrl] = useState(KIND_INFO.gemini.defaultBase);
   const [vision, setVision] = useState(true);
+  const [addUserIds, setAddUserIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
   // Live model discovery for Add Form
   const [addModels, setAddModels] = useState<string[] | null>(null);
   const [fetchingAddModels, setFetchingAddModels] = useState(false);
 
-  // Per-row state (test, inline model switcher)
+  // Per-row state (test, inline model switcher, inline user scope)
   const [busyId, setBusyId] = useState<string | null>(null);
   const [testResults, setTestResults] = useState<Record<string, { ok: boolean; message: string }>>({});
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
+  const [scopeRowId, setScopeRowId] = useState<string | null>(null);
+  const [scopeDraft, setScopeDraft] = useState<string[]>([]);
   const [rowModels, setRowModels] = useState<Record<string, string[]>>({});
   const [fetchingRowId, setFetchingRowId] = useState<string | null>(null);
   const [rowModelDraft, setRowModelDraft] = useState("");
+  const userMap = useMemo(() => new Map(users.map((u) => [u.id, u])), [users]);
 
   function onSelectKind(next: AiKeyKind) {
     setKind(next);
@@ -224,13 +330,14 @@ export function AiKeysManager({
         const lbl = lines.length > 1 && label.trim() ? `${label.trim()} #${i + 1}` : label.trim();
         const res = await api<{ items: AiKeyPublic[] }>("/api/admin/ai-keys", {
           method: "POST",
-          json: { kind, label: lbl, key: lines[i], baseUrl, model, vision },
+          json: { kind, label: lbl, key: lines[i], baseUrl, model, vision, userIds: addUserIds },
         });
         latest = res.items;
       }
       setItems(latest);
       setKeyInput("");
       setLabel("");
+      setAddUserIds([]);
       setAddModels(null);
       toast(`Đã thêm ${lines.length} khoá ${KIND_INFO[kind].badge} và kích hoạt ngay!`);
     } catch (err) {
@@ -256,6 +363,10 @@ export function AiKeysManager({
           return copy;
         });
         toast(`Đã đổi sang model ${String(patch.model)} — bấm Kiểm tra để xác nhận!`);
+      }
+      if (Array.isArray(patch.userIds)) {
+        setScopeRowId(null);
+        toast(patch.userIds.length ? `Đã cấp riêng khoá cho ${patch.userIds.length} người dùng` : "Đã chuyển khoá sang dùng chung toàn hệ thống");
       }
     } catch (err) {
       toast((err as Error).message, "bad");
@@ -359,11 +470,33 @@ export function AiKeysManager({
                         <Badge tone="brand">{KIND_INFO[item.kind]?.badge || item.kind}</Badge>
                         <Badge tone="neutral">{item.hint}</Badge>
                         {item.vision && <Badge tone="ok">Đọc ảnh</Badge>}
+                        {item.userIds && item.userIds.length > 0 ? (
+                          <Badge tone="brand">
+                            Riêng: {userMap.get(item.userIds[0])?.name || "1 user"}
+                            {item.userIds.length > 1 ? ` (+${item.userIds.length - 1})` : ""}
+                          </Badge>
+                        ) : (
+                          <Badge tone="blue">Dùng chung</Badge>
+                        )}
                       </div>
 
                       {canEdit && (
                         <div className="flex flex-wrap items-center gap-1.5">
                           <Switch checked={item.enabled} disabled={busy} onChange={(v) => patchKey(item.id, { enabled: v })} />
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => {
+                              if (scopeRowId === item.id) {
+                                setScopeRowId(null);
+                              } else {
+                                setScopeRowId(item.id);
+                                setScopeDraft(item.userIds || []);
+                              }
+                            }}
+                          >
+                            <Users className="size-3.5" /> Phân quyền
+                          </Button>
                           <Button variant="secondary" size="sm" onClick={() => openRowModelPicker(item)} loading={fetchingRowId === item.id}>
                             <SlidersHorizontal className="size-3.5" /> Đổi model
                           </Button>
@@ -405,6 +538,17 @@ export function AiKeysManager({
                       <span>Model: <b className="font-mono text-ink-2">{item.model}</b></span>
                       {item.baseUrl && <span className="truncate">Endpoint: <b className="font-mono text-ink-2">{item.baseUrl}</b></span>}
                     </div>
+
+                    {/* Inline user scope editor */}
+                    {scopeRowId === item.id && (
+                      <div className="mt-3 space-y-2.5 rounded-xl border border-line bg-white p-3">
+                        <UserScopePicker users={users} selected={scopeDraft} onChange={setScopeDraft} />
+                        <div className="flex justify-end gap-2">
+                          <Button variant="ghost" size="sm" onClick={() => setScopeRowId(null)}>Huỷ</Button>
+                          <Button size="sm" loading={busy} onClick={() => patchKey(item.id, { userIds: scopeDraft })}>Lưu phân quyền</Button>
+                        </div>
+                      </div>
+                    )}
 
                     {/* Inline searchable model switcher for existing key */}
                     {editing && (
@@ -533,6 +677,8 @@ export function AiKeysManager({
                 <Switch checked={vision} onChange={setVision} />
               </div>
             )}
+
+            <UserScopePicker users={users} selected={addUserIds} onChange={setAddUserIds} />
 
             <div className="flex justify-end">
               <Button type="submit" loading={saving} disabled={keyInput.trim().length < 6}>

@@ -125,13 +125,14 @@ export const POST = handle(async (req: Request) => {
     ].join(" "),
     user: `Loại chiến dịch: ${b.type === "invitation" ? "Thiệp mời" : "Frame avatar"}. Kích thước gốc: ${b.width}×${b.height}px. Hãy nhận diện chính xác vùng ảnh và các vùng chữ trống cần đặt trường nhập liệu.`,
     image: { mediaType, base64: base64Data },
+    userId: user.id,
   });
 
   if (!aiRes.data) {
     return ok({
       result: {
         ...fb,
-        summary: "Chưa cấu hình API Key AI (Gemini/Groq) — đang dùng bố cục gợi ý mặc định. Hãy thêm GEMINI_API_KEY hoặc GROQ_API_KEY để AI nhìn ảnh chính xác.",
+        summary: "Đã tự động căn bố cục gợi ý — bạn có thể kéo nhẹ khung ảnh hoặc ô chữ để tinh chỉnh theo ý muốn.",
       },
       source: "heuristic",
     });

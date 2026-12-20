@@ -14,17 +14,29 @@ interface RuntimeKey {
   vision: boolean;
 }
 
-/** Merge priority-ordered DB keys first, followed by any Vercel env-var fallbacks. */
-async function resolveRuntimeKeys(): Promise<RuntimeKey[]> {
+/**
+ * Merge priority-ordered DB keys for a specific user:
+ * 1. Dedicated keys explicitly assigned to `userId` (highest priority).
+ * 2. Global shared keys (`userIds` empty) available to all users.
+ * 3. Any environment-variable fallbacks.
+ * Keys assigned exclusively to OTHER users are never exposed to `userId`.
+ */
+async function resolveRuntimeKeys(userId?: string): Promise<RuntimeKey[]> {
   const dbKeys = await listActiveAiKeys();
-  const list: RuntimeKey[] = dbKeys.map((k) => ({
+  const toRuntime = (k: AiKeyDecrypted): RuntimeKey => ({
     kind: k.kind,
     label: k.label,
     key: k.key,
     baseUrl: k.baseUrl,
     model: k.model,
     vision: k.vision,
-  }));
+  });
+
+  const dedicated = userId
+    ? dbKeys.filter((k) => Array.isArray(k.userIds) && k.userIds.length > 0 && k.userIds.includes(userId)).map(toRuntime)
+    : [];
+  const shared = dbKeys.filter((k) => !k.userIds || k.userIds.length === 0).map(toRuntime);
+  const list: RuntimeKey[] = [...dedicated, ...shared];
 
   if (process.env.GEMINI_API_KEY) {
     list.push({
@@ -69,14 +81,14 @@ async function resolveRuntimeKeys(): Promise<RuntimeKey[]> {
   return list;
 }
 
-export async function getAiStatus(): Promise<{
+export async function getAiStatus(userId?: string): Promise<{
   provider: AiProvider;
   imageProvider: ImageProvider;
   hasVision: boolean;
   activeCount: number;
   label: string;
 }> {
-  const keys = await resolveRuntimeKeys();
+  const keys = await resolveRuntimeKeys(userId);
   const llmKeys = keys.filter((k) => k.kind !== "huggingface");
   const first = llmKeys[0];
   const hasGemini = keys.some((k) => k.kind === "gemini");
@@ -122,6 +134,7 @@ export interface AiJsonArgs {
   system: string;
   user: string;
   image?: { mediaType: "image/png" | "image/jpeg" | "image/webp"; base64: string };
+  userId?: string;
 }
 
 async function callSingleProvider(k: RuntimeKey, args: AiJsonArgs): Promise<unknown> {
@@ -158,7 +171,14 @@ async function callSingleProvider(k: RuntimeKey, args: AiJsonArgs): Promise<unkn
 
   if (k.kind === "groq" || k.kind === "openai") {
     const base = (k.baseUrl || (k.kind === "groq" ? "https://api.groq.com/openai/v1" : "https://api.openai.com/v1")).replace(/\/+$/, "");
-    const model = k.model || (k.kind === "groq" ? "llama-3.3-70b-versatile" : "gpt-4o-mini");
+    const primaryModel = k.model || (k.kind === "groq" ? "llama-3.3-70b-versatile" : "gpt-4o-mini");
+
+    // For Groq Vision requests: if the configured model is text-only (e.g. openai/gpt-oss-120b or llama-3.3-70b),
+    // automatically try Groq's vision-capable models as fallback so "AI nhận diện vùng" works out of the box.
+    const modelsToTry =
+      args.image && k.kind === "groq"
+        ? [...new Set([primaryModel, "meta-llama/llama-4-scout-17b-16e-instruct", "meta-llama/llama-4-maverick-17b-128e-instruct"])]
+        : [primaryModel];
 
     const userContent = args.image
       ? [
@@ -167,31 +187,44 @@ async function callSingleProvider(k: RuntimeKey, args: AiJsonArgs): Promise<unkn
         ]
       : args.user;
 
-    const res = await fetch(`${base}/chat/completions`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${k.key}`,
-      },
-      body: JSON.stringify({
+    let lastErr = "";
+    for (const model of modelsToTry) {
+      const payload: Record<string, unknown> = {
         model,
         temperature: 0.35,
-        response_format: { type: "json_object" },
         messages: [
-          { role: "system", content: args.system + " Luôn trả về duy nhất 1 JSON object hợp lệ." },
+          { role: "system", content: args.system + " Luôn trả về duy nhất 1 JSON object hợp lệ, không viết thêm giải thích." },
           { role: "user", content: userContent },
         ],
-      }),
-      signal: AbortSignal.timeout(25_000),
-    });
-    if (!res.ok) {
-      const txt = await res.text().catch(() => "");
-      throw new Error(`${k.label} ${res.status}: ${txt.slice(0, 140)}`);
+      };
+      // Groq & several OpenAI-compatible Vision models reject response_format when image_url is present
+      if (!args.image) {
+        payload.response_format = { type: "json_object" };
+      }
+
+      const res = await fetch(`${base}/chat/completions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${k.key}`,
+        },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(25_000),
+      });
+      if (!res.ok) {
+        const txt = await res.text().catch(() => "");
+        lastErr = `${k.label} (${model}) ${res.status}: ${txt.slice(0, 140)}`;
+        continue;
+      }
+      const j = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+      const txt = j.choices?.[0]?.message?.content || "";
+      if (!txt) {
+        lastErr = `${k.label} (${model}) returned empty response`;
+        continue;
+      }
+      return extractJson(txt);
     }
-    const j = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
-    const txt = j.choices?.[0]?.message?.content || "";
-    if (!txt) throw new Error(`${k.label} returned empty response`);
-    return extractJson(txt);
+    throw new Error(lastErr || `${k.label} failed`);
   }
 
   if (k.kind === "anthropic") {
@@ -221,7 +254,7 @@ async function callSingleProvider(k: RuntimeKey, args: AiJsonArgs): Promise<unkn
  * Tries Key #1 -> Key #2 -> Key #3... down the admin's priority list!
  */
 export async function aiJson<T>(args: AiJsonArgs): Promise<{ data: T | null; provider: string }> {
-  const allKeys = await resolveRuntimeKeys();
+  const allKeys = await resolveRuntimeKeys(args.userId);
   const candidates = allKeys.filter((k) => {
     if (k.kind === "huggingface") return false;
     if (args.image && !k.vision) return false;
@@ -277,8 +310,9 @@ export async function generateAiArtwork(opts: {
   visualPrompt: string;
   width: number;
   height: number;
+  userId?: string;
 }): Promise<{ dataUrl: string; provider: ImageProvider }> {
-  const keys = await resolveRuntimeKeys();
+  const keys = await resolveRuntimeKeys(opts.userId);
 
   // 1. Try all enabled Gemini keys in priority order
   for (const k of keys.filter((x) => x.kind === "gemini")) {

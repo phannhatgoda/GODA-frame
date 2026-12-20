@@ -10,6 +10,7 @@ const addSchema = z.object({
   baseUrl: z.string().trim().max(300).optional(),
   model: z.string().trim().max(120).optional(),
   vision: z.boolean().optional(),
+  userIds: z.array(z.string().max(60)).max(200).optional(),
 });
 
 export const GET = handle(async () => {

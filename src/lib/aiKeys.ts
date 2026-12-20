@@ -15,6 +15,8 @@ export interface AiKeyStored {
   model: string;
   vision: boolean;
   enabled: boolean;
+  /** Empty / undefined = shared globally for all users. Non-empty = dedicated only to these user IDs. */
+  userIds?: string[];
   createdAt: number;
 }
 
@@ -98,6 +100,7 @@ export async function listAiKeysPublic(): Promise<AiKeyPublic[]> {
     model: x.model,
     vision: x.vision,
     enabled: x.enabled,
+    userIds: Array.isArray(x.userIds) ? x.userIds : [],
     createdAt: x.createdAt,
   }));
 }
@@ -119,6 +122,7 @@ export async function listActiveAiKeys(): Promise<AiKeyDecrypted[]> {
           model: x.model,
           vision: x.vision,
           enabled: x.enabled,
+          userIds: Array.isArray(x.userIds) ? x.userIds : [],
           createdAt: x.createdAt,
           key,
         });
@@ -159,10 +163,12 @@ export async function addAiKey(input: {
   baseUrl?: string;
   model?: string;
   vision?: boolean;
+  userIds?: string[];
 }): Promise<AiKeyPublic> {
   const items = await readStored(true);
   const def = DEFAULT_MODELS[input.kind];
   const rawKey = input.key.trim();
+  const cleanUsers = Array.isArray(input.userIds) ? [...new Set(input.userIds.map((u) => u.trim()).filter(Boolean))] : [];
   const rec: AiKeyStored = {
     id: nanoid(10),
     kind: input.kind,
@@ -173,6 +179,7 @@ export async function addAiKey(input: {
     model: (input.model || "").trim() || def.model,
     vision: input.vision ?? def.vision,
     enabled: true,
+    userIds: cleanUsers,
     createdAt: Date.now(),
   };
   await writeStored([...items, rec]);
@@ -185,13 +192,14 @@ export async function addAiKey(input: {
     model: rec.model,
     vision: rec.vision,
     enabled: rec.enabled,
+    userIds: rec.userIds,
     createdAt: rec.createdAt,
   };
 }
 
 export async function updateAiKey(
   id: string,
-  patch: { label?: string; model?: string; baseUrl?: string; vision?: boolean; enabled?: boolean; move?: "up" | "down" },
+  patch: { label?: string; model?: string; baseUrl?: string; vision?: boolean; enabled?: boolean; userIds?: string[]; move?: "up" | "down" },
 ): Promise<AiKeyPublic[]> {
   const items = [...(await readStored(true))];
   const idx = items.findIndex((x) => x.id === id);
@@ -210,6 +218,7 @@ export async function updateAiKey(
       ...(patch.baseUrl !== undefined ? { baseUrl: patch.baseUrl.trim().replace(/\/+$/, "") } : {}),
       ...(patch.vision !== undefined ? { vision: patch.vision } : {}),
       ...(patch.enabled !== undefined ? { enabled: patch.enabled } : {}),
+      ...(patch.userIds !== undefined ? { userIds: [...new Set(patch.userIds.map((u) => u.trim()).filter(Boolean))] } : {}),
     };
   }
   await writeStored(items);

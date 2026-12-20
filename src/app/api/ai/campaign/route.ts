@@ -160,6 +160,7 @@ export const POST = handle(async (req: Request) => {
     ]
       .filter(Boolean)
       .join("\n"),
+    userId: user.id,
   });
 
   if (!aiRes.data) return ok({ result: fallback, source: "smart-engine" });

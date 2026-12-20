@@ -46,6 +46,7 @@ export const POST = handle(async (req: Request) => {
     ]
       .filter(Boolean)
       .join("\n"),
+    userId: c.owner_id,
   });
   const captions = aiRes.data?.captions?.filter((s) => typeof s === "string").slice(0, 3);
   return ok({ captions: captions?.length ? captions : fallback(c.title, hashtag, b.name), source: captions?.length ? aiRes.provider : "template" });

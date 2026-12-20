@@ -106,6 +106,7 @@ export const POST = handle(async (req: Request) => {
       "Chọn motif sát nhất với mô tả (nếu nhắc cúp -> trophy, hoa -> floral, pháo hoa/YEP -> fireworks, công nghệ -> tech, kỷ niệm/nguyệt quế -> laurel). Luôn trả về đúng 3 palettes khác nhau rõ rệt.",
     ].join(" "),
     user: `Loại: ${b.type === "invitation" ? "Thiệp mời 4:5" : "Khung avatar 1:1"}. Yêu cầu: ${b.prompt}`,
+    userId: user.id,
   });
 
   const brief: AiCreativeBrief = {
@@ -125,11 +126,12 @@ export const POST = handle(async (req: Request) => {
   const hex = (v: string, d: string) => (/^#[0-9a-fA-F]{6}$/.test(v || "") ? v : d);
   const variants: ArtVariant[] = ["luxury", "festive", "modern"];
 
-  // Check if user actually has a dedicated Image AI key (Gemini or Hugging Face) — NEVER use watermarked Pollinations!
+  // Check if user actually has a dedicated or shared Image AI key (Gemini or Hugging Face) — NEVER use watermarked Pollinations!
   const dbKeys = await listActiveAiKeys();
+  const userAccessibleKeys = dbKeys.filter((k) => !k.userIds || k.userIds.length === 0 || k.userIds.includes(user.id));
   const hasRealImageKey =
     Boolean(process.env.GEMINI_API_KEY || process.env.HF_TOKEN) ||
-    dbKeys.some((k) => k.kind === "gemini" || k.kind === "huggingface");
+    userAccessibleKeys.some((k) => k.kind === "gemini" || k.kind === "huggingface");
 
   const options: GeneratedArtOption[] = await Promise.all(
     variants.map(async (variant, idx) => {
@@ -170,6 +172,7 @@ export const POST = handle(async (req: Request) => {
             visualPrompt: `${brief.englishVisualPrompt}, ${styleHint}, ${shapeHint}, flat 2D graphic design layout, NO wooden frame, NO antique painting frame, NO text, NO watermark`,
             width,
             height,
+            userId: user.id,
           });
           if (art.provider !== "pollinations") {
             return {
