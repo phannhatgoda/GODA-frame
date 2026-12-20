@@ -5,7 +5,7 @@ import { requireUser, isAdmin } from "@/lib/auth";
 import { getCampaignById } from "@/lib/campaigns";
 import { getStats, recentNames } from "@/lib/stats";
 import { BarList, FunnelBars, HourBars, Stat, TrendChart } from "@/components/charts";
-import { statusBadge } from "@/components/CampaignCard";
+import { statusBadge } from "@/components/StatusBadge";
 import { PublicReportToggle } from "@/components/PublicReportToggle";
 
 export const metadata = { title: "Thống kê" };

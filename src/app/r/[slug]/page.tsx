@@ -5,7 +5,7 @@ import { ArrowRight, BarChart3, Lock, Radio } from "lucide-react";
 import { getCampaignBySlug } from "@/lib/campaigns";
 import { getStats } from "@/lib/stats";
 import { BarList, FunnelBars, HourBars, Stat, TrendChart } from "@/components/charts";
-import { statusBadge } from "@/components/CampaignCard";
+import { statusBadge } from "@/components/StatusBadge";
 import { Logo } from "@/components/ui";
 
 export const dynamic = "force-dynamic";

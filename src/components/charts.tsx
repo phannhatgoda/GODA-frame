@@ -38,22 +38,22 @@ function useMounted() {
 }
 
 function AnimatedNumber({ value }: { value: string | number }) {
-  if (typeof value === "number") {
-    const cur = useCountUp(value);
-    return <>{fmt(Math.round(cur))}</>;
-  }
-  const m = value.match(/^(\d+(?:\.\d+)?)(.*)$/);
-  if (!m) return <>{value}</>;
-  const num = Number(m[1]);
-  const decimals = m[1].includes(".") ? m[1].split(".")[1].length : 0;
-  const suffix = m[2] || "";
-  return <AnimatedParsedNumber target={num} decimals={decimals} suffix={suffix} />;
-}
+  const parsed = useMemo(() => {
+    if (typeof value === "number") return { ok: true, target: value, decimals: 0, suffix: "" };
+    const m = String(value).match(/^(\d+(?:\.\d+)?)(.*)$/);
+    if (!m) return { ok: false, target: 0, decimals: 0, suffix: "" };
+    return {
+      ok: true,
+      target: Number(m[1]),
+      decimals: m[1].includes(".") ? m[1].split(".")[1].length : 0,
+      suffix: m[2] || "",
+    };
+  }, [value]);
 
-function AnimatedParsedNumber({ target, decimals, suffix }: { target: number; decimals: number; suffix: string }) {
-  const cur = useCountUp(target);
-  const formatted = decimals > 0 ? cur.toFixed(decimals) : fmt(Math.round(cur));
-  return <>{formatted}{suffix}</>;
+  const cur = useCountUp(parsed.ok ? parsed.target : 0);
+  if (!parsed.ok) return <>{value}</>;
+  const formatted = parsed.decimals > 0 ? cur.toFixed(parsed.decimals) : fmt(Math.round(cur));
+  return <>{formatted}{parsed.suffix}</>;
 }
 
 export function TrendChart({ data }: { data: { date: string; view: number; download: number }[] }) {
