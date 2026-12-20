@@ -269,9 +269,9 @@ export function SiteEditor({ initial, defaults, scope, endpoint, previewSrc, ogP
                     set={(list) =>
                       setSite((s) => ({
                         ...s,
-                        sharedDomains: list
-                          .map((x) => x.domain.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, ""))
-                          .filter(Boolean),
+                        sharedDomains: list.map((x) =>
+                          x.domain.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, ""),
+                        ),
                       }))
                     }
                     make={() => ({ domain: "" })}

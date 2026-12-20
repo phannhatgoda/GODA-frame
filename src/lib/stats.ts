@@ -26,8 +26,15 @@ function scope(ids: string[] | null) {
   return { where: `campaign_id IN (${ids.map(() => "?").join(",")})`, args: ids };
 }
 
-/** ids = null → toàn hệ thống (admin). */
+const statsCache = (globalThis as unknown as { __godaStats?: Map<string, { at: number; v: Stats }> });
+statsCache.__godaStats ||= new Map();
+
+/** ids = null → toàn hệ thống (admin). Cached 30s in memory to protect Postgres & Vercel Fluid CPU. */
 export async function getStats(ids: string[] | null, days = 30): Promise<Stats> {
+  const cacheKey = `${ids === null ? "ALL" : ids.slice().sort().join(",")}|${days}`;
+  const hit = statsCache.__godaStats!.get(cacheKey);
+  if (hit && Date.now() - hit.at < 30_000) return hit.v;
+
   const s = scope(ids);
   const since = Date.now() - days * DAY;
 
@@ -82,7 +89,7 @@ export async function getStats(ids: string[] | null, days = 30): Promise<Stats> 
 
   const v = Number(visitors?.c || 0);
   const c = Number(creators?.c || 0);
-  return {
+  const result: Stats = {
     totals,
     visitors: v,
     creators: c,
@@ -93,6 +100,9 @@ export async function getStats(ids: string[] | null, days = 30): Promise<Stats> 
     hours: hourArr,
     perCampaign: pc,
   };
+  if (statsCache.__godaStats!.size > 500) statsCache.__godaStats!.clear();
+  statsCache.__godaStats!.set(cacheKey, { at: Date.now(), v: result });
+  return result;
 }
 
 export async function recentNames(campaignId: string, limit = 100) {

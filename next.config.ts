@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
       // /embed/* is frameable by any site: we intentionally send no X-Frame-Options / frame-ancestors.
       { source: "/widget.js", headers: [{ key: "Cache-Control", value: "public, max-age=3600" }, { key: "Access-Control-Allow-Origin", value: "*" }] },
       {
+        source: "/(login|register|admin/:path*|dashboard/:path*)",
+        headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
+      },
+      {
         source: "/:path*",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },

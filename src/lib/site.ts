@@ -51,7 +51,8 @@ export async function getSite(fresh = false): Promise<SiteSettings> {
 }
 
 export async function saveSite(v: SiteSettings) {
-  const normalized: SiteSettings = { ...v, home: { ...v.home, v: 2 } };
+  const cleanDomains = [...new Set((v.sharedDomains || []).map((d) => d.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "")).filter((d) => d.includes(".")))];
+  const normalized: SiteSettings = { ...v, sharedDomains: cleanDomains, home: { ...v.home, v: 2 } };
   await run("INSERT INTO settings (k, v, updated_at) VALUES ('site', ?, ?) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v, updated_at = EXCLUDED.updated_at", [JSON.stringify(normalized), Date.now()]);
   g.__godaSite = { at: Date.now(), v: normalized };
 }

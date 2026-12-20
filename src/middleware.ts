@@ -30,8 +30,8 @@ function isAppHost(host: string) {
   );
 }
 
-// paths that must keep working unchanged on custom domains (assets, API used by the guest page)
-const PASSTHROUGH = /^\/(api|_next|mediapipe|samples|embed|site|widget\.js|favicon\.ico|robots\.txt)(\/|$)/;
+// paths that must keep working unchanged on custom domains (assets, public reports, API used by the guest page)
+const PASSTHROUGH = /^\/(api|_next|mediapipe|samples|embed|r|site|widget\.js|favicon\.ico|robots\.txt)(\/|$)/;
 
 export async function middleware(req: NextRequest) {
   const host = (req.headers.get("host") || "").split(":")[0].toLowerCase();

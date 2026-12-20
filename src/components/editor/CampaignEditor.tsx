@@ -1131,6 +1131,7 @@ function ShareTab({ c, setC, setTheme, publicUrl, sharedDomains = [], setStatus 
   const [savingSlug, setSavingSlug] = useState(false);
   const [pickedDomain, setPickedDomain] = useState<string>("");
 
+  const cleanSharedDomains = sharedDomains.map((d) => d.trim()).filter(Boolean);
   const activeUrl = pickedDomain ? `https://${pickedDomain}/f/${c.slug}` : publicUrl;
 
   useEffect(() => {
@@ -1179,7 +1180,7 @@ function ShareTab({ c, setC, setTheme, publicUrl, sharedDomains = [], setStatus 
             <Button onClick={() => setStatus("published")}><Rocket className="size-4" /> Xuất bản ngay</Button>
           )}
         </div>
-        {sharedDomains.length > 0 && (
+        {cleanSharedDomains.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             <span className="text-xs font-medium text-ink-3">Chọn tên miền chia sẻ:</span>
             <button
@@ -1192,7 +1193,7 @@ function ShareTab({ c, setC, setTheme, publicUrl, sharedDomains = [], setStatus 
             >
               Mặc định
             </button>
-            {sharedDomains.map((d) => (
+            {cleanSharedDomains.map((d) => (
               <button
                 key={d}
                 type="button"
