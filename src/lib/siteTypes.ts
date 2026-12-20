@@ -11,7 +11,16 @@ const base = { id: str(40), visible: z.boolean() };
 
 export const sectionSchema = z.discriminatedUnion("type", [
   z.object({ ...base, type: z.literal("hero"), badge: str(80), title: str(160), highlight: str(60), subtitle: str(400), ctaPrimary: str(40), ctaSecondary: str(40), image: url }),
+  z.object({ ...base, type: z.literal("demo"), badge: str(100), title: str(160), subtitle: str(350) }),
   z.object({ ...base, type: z.literal("steps"), title: str(120), items: z.array(z.object({ title: str(80), desc: str(240) })).max(6) }),
+  z.object({
+    ...base,
+    type: z.literal("usecases"),
+    badge: str(80),
+    title: str(160),
+    items: z.array(z.object({ tag: str(60), title: str(100), desc: str(260), sample: str(60), accent: color, tint: color })).max(8),
+    metrics: z.array(z.object({ value: str(30), label: str(140) })).max(6),
+  }),
   z.object({ ...base, type: z.literal("features"), title: str(160), items: z.array(z.object({ icon: z.enum(FEATURE_ICONS), title: str(80), desc: str(240) })).max(12) }),
   z.object({ ...base, type: z.literal("cta"), title: str(160), desc: str(300), button: str(40) }),
   z.object({ ...base, type: z.literal("text"), title: str(160), body: str(2000) }),
@@ -22,13 +31,69 @@ export const sectionSchema = z.discriminatedUnion("type", [
 export const siteSchema = z.object({
   brand: z.object({ name: str(40).min(1), logoUrl: url, iconUrl: url, primary: color, ink: color }),
   seo: z.object({ title: str(120), description: str(300), ogImage: url }),
-  home: z.object({ sections: z.array(sectionSchema).max(20) }),
+  home: z.object({ v: z.number().int().optional(), sections: z.array(sectionSchema).max(20) }),
   footer: str(300),
 });
 
 export type SiteSettings = z.infer<typeof siteSchema>;
 export type HomeSection = SiteSettings["home"]["sections"][number];
 export type SectionType = HomeSection["type"];
+
+export const DEFAULT_DEMO_SECTION: Extract<HomeSection, { type: "demo" }> = {
+  id: "demo",
+  type: "demo",
+  visible: true,
+  badge: "Trải nghiệm trực tiếp · Không cần đăng nhập",
+  title: "Thử ngay những gì khách hàng và ban tổ chức sẽ thao tác.",
+  subtitle: "Bấm thử từng chế độ bên dưới để xem AI tự căn khuôn mặt, tách nền, cá nhân hoá thiệp mời và dựng trọn bộ chiến dịch tự động trong v2.",
+};
+
+export const DEFAULT_USECASES_SECTION: Extract<HomeSection, { type: "usecases" }> = {
+  id: "usecases",
+  type: "usecases",
+  visible: true,
+  badge: "Ứng dụng thực tế",
+  title: "Một nền tảng cho mọi chiến dịch lan toả hình ảnh của doanh nghiệp.",
+  items: [
+    {
+      tag: "Truyền thông nội bộ",
+      title: "Year End Party & Gala Dinner",
+      desc: "Đồng bộ ảnh đại diện toàn công ty trước thềm sự kiện. Hàng trăm nhân sự cùng đổi avatar chỉ trong 1 buổi sáng.",
+      sample: "YEP 2026 · Bứt phá",
+      accent: "#C8102E",
+      tint: "#FFF1F2",
+    },
+    {
+      tag: "Sự kiện & Ra mắt",
+      title: "Kick-off, Hội nghị & Ra mắt sản phẩm",
+      desc: "Phủ sóng nhận diện đồng bộ trên Facebook, LinkedIn và Zalo với hashtag & caption viết sẵn bởi AI.",
+      sample: "Kick-off Q1 · Go Forward",
+      accent: "#2346FF",
+      tint: "#EFF6FF",
+    },
+    {
+      tag: "Trải nghiệm khách mời",
+      title: "Thiệp mời VIP & Workshop cá nhân hoá",
+      desc: "Khách tự gõ tên, chức danh và tải thiệp chuẩn thiết kế. Loại bỏ hoàn toàn thao tác xuất file thủ công cho từng người.",
+      sample: "Trân trọng kính mời",
+      accent: "#B4532A",
+      tint: "#FEF7EC",
+    },
+    {
+      tag: "Thương hiệu tuyển dụng",
+      title: "Tuyển dụng & Ngày hội văn hoá",
+      desc: "Biến mỗi CBNV thành đại sứ thương hiệu nhà tuyển dụng với khung avatar chuyên nghiệp chạy trên tên miền riêng.",
+      sample: "We Are Hiring · 2026",
+      accent: "#0F9D74",
+      tint: "#ECFDF5",
+    },
+  ],
+  metrics: [
+    { value: "3 phút", label: "Thiết lập trọn bộ chiến dịch nhờ AI v2" },
+    { value: "10 giây", label: "Thời gian khách tạo xong avatar hoặc thiệp mời" },
+    { value: "0 ảnh", label: "Dữ liệu khuôn mặt tải lên máy chủ (xử lý tại chỗ)" },
+  ],
+};
 
 export const DEFAULT_SITE: SiteSettings = {
   brand: { name: "GODA.Frame", logoUrl: "", iconUrl: "", primary: "#FF5A1F", ink: "#0C0A09" },
@@ -38,6 +103,7 @@ export const DEFAULT_SITE: SiteSettings = {
     ogImage: "",
   },
   home: {
+    v: 2,
     sections: [
       {
         id: "hero", type: "hero", visible: true, badge: "GODA.Frame v2 · Tự động hoá bằng AI",
@@ -45,6 +111,7 @@ export const DEFAULT_SITE: SiteSettings = {
         subtitle: "Mô tả sự kiện bằng 1 câu — AI tự dựng trang frame avatar & thiệp mời mang thương hiệu riêng. Gửi một đường link để CBNV, khách mời tạo ảnh trong 10 giây.",
         ctaPrimary: "Tạo chiến dịch với AI", ctaSecondary: "Trải nghiệm demo", image: "",
       },
+      DEFAULT_DEMO_SECTION,
       {
         id: "how", type: "steps", visible: true, title: "3 bước từ ý tưởng đến hàng nghìn ảnh đồng bộ",
         items: [
@@ -53,6 +120,7 @@ export const DEFAULT_SITE: SiteSettings = {
           { title: "Gửi link & đo lường", desc: "Khách tự tạo ảnh với AI căn mặt, tách nền ngay trên điện thoại. Theo dõi lượt lan toả theo thời gian thực." },
         ],
       },
+      DEFAULT_USECASES_SECTION,
       {
         id: "features", type: "features", visible: true, title: "Đủ thông minh để khách thấy “wow”. Đủ đơn giản để ai cũng dùng được.",
         items: [
@@ -74,7 +142,9 @@ export function newSection(type: SectionType): HomeSection {
   const id = type + "-" + Math.random().toString(36).slice(2, 7);
   switch (type) {
     case "hero": return { ...(DEFAULT_SITE.home.sections[0] as Extract<HomeSection, { type: "hero" }>), id };
+    case "demo": return { ...DEFAULT_DEMO_SECTION, id };
     case "steps": return { id, type, visible: true, title: "Quy trình", items: [{ title: "Bước 1", desc: "Mô tả" }, { title: "Bước 2", desc: "Mô tả" }, { title: "Bước 3", desc: "Mô tả" }] };
+    case "usecases": return { ...structuredClone(DEFAULT_USECASES_SECTION), id };
     case "features": return { id, type, visible: true, title: "Tính năng", items: [{ icon: "sparkles", title: "Tính năng mới", desc: "Mô tả ngắn" }] };
     case "cta": return { id, type, visible: true, title: "Sẵn sàng bắt đầu?", desc: "Tạo chiến dịch đầu tiên chỉ trong 5 phút.", button: "Dùng miễn phí" };
     case "text": return { id, type, visible: true, title: "Tiêu đề", body: "Nội dung…" };
@@ -82,7 +152,16 @@ export function newSection(type: SectionType): HomeSection {
   }
 }
 
-export const SECTION_LABEL: Record<SectionType, string> = { hero: "Banner đầu trang", steps: "Các bước", features: "Lưới tính năng", cta: "Khối kêu gọi", text: "Đoạn văn tự do", campaigns: "Danh sách chiến dịch" };
+export const SECTION_LABEL: Record<SectionType, string> = {
+  hero: "Banner đầu trang",
+  demo: "Demo tương tác",
+  steps: "Các bước",
+  usecases: "Ứng dụng & chỉ số",
+  features: "Lưới tính năng",
+  cta: "Khối kêu gọi",
+  text: "Đoạn văn tự do",
+  campaigns: "Danh sách chiến dịch",
+};
 
 export type SiteScope = "platform" | "portal";
 

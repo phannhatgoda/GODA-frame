@@ -1,8 +1,27 @@
 import "server-only";
 import { one, run } from "./db";
-import { DEFAULT_SITE, siteSchema, type SiteSettings } from "./siteTypes";
+import { DEFAULT_DEMO_SECTION, DEFAULT_SITE, DEFAULT_USECASES_SECTION, siteSchema, type SiteSettings } from "./siteTypes";
 
 const g = globalThis as unknown as { __godaSite?: { at: number; v: SiteSettings } };
+
+/**
+ * Legacy saved configs (saved before v2 sections were editable) only stored 4 sections
+ * while Demo & UseCases were hardcoded in HomeView. Upgrade them once so Admin sees
+ * all 6 live blocks without losing any customized text.
+ */
+function upgradeLegacyHome(site: SiteSettings): SiteSettings {
+  if ((site.home.v ?? 0) >= 2) return site;
+  const sections = [...site.home.sections];
+  if (!sections.some((s) => s.type === "demo")) {
+    const heroIdx = sections.findIndex((s) => s.type === "hero");
+    sections.splice(heroIdx >= 0 ? heroIdx + 1 : 0, 0, structuredClone(DEFAULT_DEMO_SECTION));
+  }
+  if (!sections.some((s) => s.type === "usecases")) {
+    const stepsIdx = sections.findIndex((s) => s.type === "steps");
+    sections.splice(stepsIdx >= 0 ? stepsIdx + 1 : sections.length, 0, structuredClone(DEFAULT_USECASES_SECTION));
+  }
+  return { ...site, home: { v: 2, sections } };
+}
 
 export async function getSite(fresh = false): Promise<SiteSettings> {
   if (!fresh && g.__godaSite && Date.now() - g.__godaSite.at < 30_000) return g.__godaSite.v;
@@ -11,7 +30,7 @@ export async function getSite(fresh = false): Promise<SiteSettings> {
     const r = await one<{ v: string }>("SELECT v FROM settings WHERE k = 'site'");
     if (r) {
       const parsed = siteSchema.safeParse({ ...DEFAULT_SITE, ...JSON.parse(r.v) });
-      if (parsed.success) v = parsed.data;
+      if (parsed.success) v = upgradeLegacyHome(parsed.data);
     }
   } catch {
     // DB unreachable → fall back to defaults so the public site still renders
@@ -21,8 +40,9 @@ export async function getSite(fresh = false): Promise<SiteSettings> {
 }
 
 export async function saveSite(v: SiteSettings) {
-  await run("INSERT INTO settings (k, v, updated_at) VALUES ('site', ?, ?) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v, updated_at = EXCLUDED.updated_at", [JSON.stringify(v), Date.now()]);
-  g.__godaSite = { at: Date.now(), v };
+  const normalized: SiteSettings = { ...v, home: { ...v.home, v: 2 } };
+  await run("INSERT INTO settings (k, v, updated_at) VALUES ('site', ?, ?) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v, updated_at = EXCLUDED.updated_at", [JSON.stringify(normalized), Date.now()]);
+  g.__godaSite = { at: Date.now(), v: normalized };
 }
 
 /* ---------- Per-customer brand portals (feature: whiteLabel) ---------- */

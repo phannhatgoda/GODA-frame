@@ -126,7 +126,7 @@ export function SiteEditor({ initial, defaults, scope, endpoint, previewSrc, ogP
   const setBrand = (p: Partial<SiteSettings["brand"]>) => setSite((s) => ({ ...s, brand: { ...s.brand, ...p } }));
   const setSeo = (p: Partial<SiteSettings["seo"]>) => setSite((s) => ({ ...s, seo: { ...s.seo, ...p } }));
   const sections = site.home.sections;
-  const setSections = (l: HomeSection[]) => setSite((s) => ({ ...s, home: { sections: l } }));
+  const setSections = (l: HomeSection[]) => setSite((s) => ({ ...s, home: { ...s.home, v: 2, sections: l } }));
   const updSection = (id: string, p: Partial<HomeSection>) => {
     setSections(sections.map((x) => (x.id === id ? ({ ...x, ...p } as HomeSection) : x)));
     setScrollTo(id);
@@ -322,6 +322,15 @@ function SectionForm({ s, upd }: { s: HomeSection; upd: (p: Partial<HomeSection>
           <ImageField label="Ảnh minh hoạ bên phải" value={s.image} onChange={(u) => upd({ image: u })} hint="Để trống: dùng ảnh mô phỏng mặc định" />
         </>
       );
+    case "demo":
+      return (
+        <>
+          <Field label="Nhãn nhỏ phía trên"><Input value={s.badge} onChange={(e) => upd({ badge: e.target.value })} /></Field>
+          <Field label="Tiêu đề khối"><Textarea rows={2} value={s.title} onChange={(e) => upd({ title: e.target.value })} /></Field>
+          <Field label="Mô tả"><Textarea rows={3} value={s.subtitle} onChange={(e) => upd({ subtitle: e.target.value })} /></Field>
+          <p className="rounded-xl bg-stone-50 p-3 text-xs text-ink-3">Khung trải nghiệm tương tác (Frame Avatar AI, Thiệp mời, AI tạo chiến dịch) tự động hiển thị bên dưới phần tiêu đề này.</p>
+        </>
+      );
     case "steps":
       return (
         <>
@@ -332,6 +341,53 @@ function SectionForm({ s, upd }: { s: HomeSection; upd: (p: Partial<HomeSection>
               <Textarea rows={2} className="text-sm" value={it.desc} onChange={(e) => u({ desc: e.target.value })} placeholder="Mô tả" />
             </>
           )} />
+        </>
+      );
+    case "usecases":
+      return (
+        <>
+          <Field label="Nhãn nhỏ phía trên"><Input value={s.badge} onChange={(e) => upd({ badge: e.target.value })} /></Field>
+          <Field label="Tiêu đề khối"><Textarea rows={2} value={s.title} onChange={(e) => upd({ title: e.target.value })} /></Field>
+          <div className="pt-1 text-xs font-semibold uppercase tracking-wider text-ink-3">Thẻ ứng dụng thực tế</div>
+          <ItemList
+            items={s.items}
+            max={8}
+            set={(items) => upd({ items })}
+            make={() => ({ tag: "Ứng dụng", title: "Kịch bản mới", desc: "Mô tả ngắn", sample: "Ví dụ 2026", accent: "#FF5A1F", tint: "#FFF7ED" })}
+            render={(it, u) => (
+              <>
+                <div className="grid grid-cols-2 gap-2">
+                  <Input className="h-9 text-xs" value={it.tag} onChange={(e) => u({ tag: e.target.value })} placeholder="Nhãn nhóm" />
+                  <Input className="h-9 text-xs" value={it.sample} onChange={(e) => u({ sample: e.target.value })} placeholder="Chữ minh hoạ" />
+                </div>
+                <Input className="h-9 text-sm" value={it.title} onChange={(e) => u({ title: e.target.value })} placeholder="Tiêu đề thẻ" />
+                <Textarea rows={2} className="text-sm" value={it.desc} onChange={(e) => u({ desc: e.target.value })} placeholder="Mô tả" />
+                <div className="flex items-center gap-3 text-xs text-ink-3">
+                  <label className="flex items-center gap-1.5">
+                    <span>Màu nhấn</span>
+                    <input type="color" value={it.accent} onChange={(e) => u({ accent: e.target.value })} className="h-6 w-8 rounded" />
+                  </label>
+                  <label className="flex items-center gap-1.5">
+                    <span>Nền nhẹ</span>
+                    <input type="color" value={it.tint} onChange={(e) => u({ tint: e.target.value })} className="h-6 w-8 rounded" />
+                  </label>
+                </div>
+              </>
+            )}
+          />
+          <div className="pt-2 text-xs font-semibold uppercase tracking-wider text-ink-3">Thanh chỉ số nổi bật</div>
+          <ItemList
+            items={s.metrics}
+            max={6}
+            set={(metrics) => upd({ metrics })}
+            make={() => ({ value: "100%", label: "Mô tả chỉ số" })}
+            render={(m, u) => (
+              <div className="grid grid-cols-[100px_1fr] gap-2">
+                <Input className="h-9 text-sm font-semibold" value={m.value} onChange={(e) => u({ value: e.target.value })} placeholder="3 phút" />
+                <Input className="h-9 text-sm" value={m.label} onChange={(e) => u({ label: e.target.value })} placeholder="Mô tả ngắn" />
+              </div>
+            )}
+          />
         </>
       );
     case "features":

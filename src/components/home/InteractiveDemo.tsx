@@ -100,7 +100,17 @@ const AI_SCENARIOS = [
   },
 ] as const;
 
-export function InteractiveDemo({ ctaHref }: { ctaHref: string }) {
+export function InteractiveDemo({
+  ctaHref,
+  badge = "Trải nghiệm trực tiếp · Không cần đăng nhập",
+  title = "Thử ngay những gì khách hàng và ban tổ chức sẽ thao tác.",
+  subtitle = "Bấm thử từng chế độ bên dưới để xem AI tự căn khuôn mặt, tách nền, cá nhân hoá thiệp mời và dựng trọn bộ chiến dịch tự động trong v2.",
+}: {
+  ctaHref: string;
+  badge?: string;
+  title?: string;
+  subtitle?: string;
+}) {
   const [tab, setTab] = useState<DemoTab>("avatar");
 
   // Avatar demo state
@@ -129,19 +139,25 @@ export function InteractiveDemo({ ctaHref }: { ctaHref: string }) {
   }
 
   return (
-    <section id="demo" className="scroll-mt-20 border-b border-line bg-canvas py-20 lg:py-24">
+    <div id="demo" className="scroll-mt-20 border-b border-line bg-canvas py-20 lg:py-24">
       <div className="mx-auto max-w-6xl px-5 sm:px-6">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1 text-xs font-medium text-ink-2">
-              <Sparkles className="size-3.5 text-brand" /> Trải nghiệm trực tiếp · Không cần đăng nhập
-            </span>
-            <h2 className="mt-4 text-2xl font-bold leading-[1.15] tracking-[-0.028em] text-ink sm:text-[36px]">
-              Thử ngay những gì khách hàng và ban tổ chức sẽ thao tác.
-            </h2>
-            <p className="mt-3 text-[15.5px] leading-relaxed text-ink-2">
-              Bấm thử từng chế độ bên dưới để xem AI tự căn khuôn mặt, tách nền, cá nhân hoá thiệp mời và dựng trọn bộ chiến dịch tự động trong v2.
-            </p>
+            {badge && (
+              <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1 text-xs font-medium text-ink-2">
+                <Sparkles className="size-3.5 text-brand" /> {badge}
+              </span>
+            )}
+            {title && (
+              <h2 className="mt-4 text-2xl font-bold leading-[1.15] tracking-[-0.028em] text-ink sm:text-[36px]">
+                {title}
+              </h2>
+            )}
+            {subtitle && (
+              <p className="mt-3 text-[15.5px] leading-relaxed text-ink-2">
+                {subtitle}
+              </p>
+            )}
           </div>
 
           <div className="inline-flex w-full rounded-2xl border border-line bg-white p-1.5 shadow-soft sm:w-auto">
@@ -519,6 +535,6 @@ export function InteractiveDemo({ ctaHref }: { ctaHref: string }) {
           )}
         </div>
       </div>
-    </section>
+    </div>
   );
 }

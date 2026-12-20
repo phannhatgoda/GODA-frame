@@ -226,30 +226,34 @@ export function HomeView({ site, loggedIn, editable, selected, scope = "platform
                   </>,
                   "relative",
                 )}
-                {!portal && !editable && <InteractiveDemo ctaHref={href(true)} />}
               </div>
             );
+          case "demo":
+            return wrap(
+              s,
+              <InteractiveDemo ctaHref={href(true)} badge={s.badge} title={s.title} subtitle={s.subtitle} />,
+            );
           case "steps":
-            return (
-              <div key={s.id}>
-                {wrap(
-                  s,
-                  <div id={s.id === "how" ? "how" : undefined} className="mx-auto max-w-6xl px-5 py-16 sm:px-6 lg:py-20">
-                    {s.title && <h2 className="mb-10 max-w-xl text-2xl font-bold tracking-[-0.025em] sm:text-3xl">{s.title}</h2>}
-                    <div className={cx("grid gap-10", s.items.length >= 3 ? "md:grid-cols-3" : "md:grid-cols-2")}>
-                      {s.items.map((it, i) => (
-                        <div key={i} className="border-t border-line pt-6">
-                          <div className="text-xs font-semibold tabular-nums text-brand">{String(i + 1).padStart(2, "0")}</div>
-                          <h3 className="mt-3 text-lg font-semibold tracking-[-0.015em] text-ink">{it.title}</h3>
-                          <p className="mt-2 max-w-[34ch] text-[14.5px] leading-relaxed text-ink-2">{it.desc}</p>
-                        </div>
-                      ))}
+            return wrap(
+              s,
+              <div id={s.id === "how" ? "how" : undefined} className="mx-auto max-w-6xl px-5 py-16 sm:px-6 lg:py-20">
+                {s.title && <h2 className="mb-10 max-w-xl text-2xl font-bold tracking-[-0.025em] sm:text-3xl">{s.title}</h2>}
+                <div className={cx("grid gap-10", s.items.length >= 3 ? "md:grid-cols-3" : "md:grid-cols-2")}>
+                  {s.items.map((it, i) => (
+                    <div key={i} className="border-t border-line pt-6">
+                      <div className="text-xs font-semibold tabular-nums text-brand">{String(i + 1).padStart(2, "0")}</div>
+                      <h3 className="mt-3 text-lg font-semibold tracking-[-0.015em] text-ink">{it.title}</h3>
+                      <p className="mt-2 max-w-[34ch] text-[14.5px] leading-relaxed text-ink-2">{it.desc}</p>
                     </div>
-                  </div>,
-                  "border-y border-line bg-white",
-                )}
-                {!portal && !editable && <UseCasesSection />}
-              </div>
+                  ))}
+                </div>
+              </div>,
+              "border-y border-line bg-white",
+            );
+          case "usecases":
+            return wrap(
+              s,
+              <UseCasesSection badge={s.badge} title={s.title} items={s.items} metrics={s.metrics} />,
             );
           case "features":
             return wrap(
