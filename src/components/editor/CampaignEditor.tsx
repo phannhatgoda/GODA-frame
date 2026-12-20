@@ -15,6 +15,7 @@ import { TemplateThumb } from "../TemplateThumb";
 import { AiFrameDesigner, type GeneratedFramePayload } from "./AiFrameDesigner";
 import { VoiceMic } from "../VoiceMic";
 import { detectTransparentSlot, loadImage } from "@/lib/client/render";
+import { detectLayoutFromImage } from "@/lib/client/detectLayout";
 import { eraseSlotBackground } from "@/lib/client/cutout";
 import { extractPaletteFromImage } from "@/lib/client/palette";
 import type { LayoutAnalysisResult } from "@/app/api/ai/analyze-layout/route";
@@ -189,6 +190,10 @@ export function CampaignEditor({ initial, perms, appUrl, others = [] }: { initia
       ctx.drawImage(img, 0, 0, cv.width, cv.height);
       const imageDataUrl = cv.toDataURL("image/jpeg", 0.85);
 
+      // 1. Run instant real pixel-level Computer Vision on the actual design image
+      const localHint = detectLayoutFromImage(img, c.config.width, c.config.height, c.type);
+
+      // 2. Ask Vision AI (with pixel coordinates as geometric hint); falls back cleanly to Pixel CV
       const res = await api<{ result: LayoutAnalysisResult }>("/api/ai/analyze-layout", {
         method: "POST",
         json: {
@@ -196,6 +201,7 @@ export function CampaignEditor({ initial, perms, appUrl, others = [] }: { initia
           width: c.config.width,
           height: c.config.height,
           type: c.type,
+          localHint,
         },
       });
       const r = res.result;

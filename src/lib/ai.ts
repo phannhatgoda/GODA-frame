@@ -137,6 +137,28 @@ export interface AiJsonArgs {
   userId?: string;
 }
 
+const groqVisionCache = new Map<string, { at: number; models: string[] }>();
+
+async function discoverGroqVisionModels(base: string, apiKey: string): Promise<string[]> {
+  const hit = groqVisionCache.get(apiKey);
+  if (hit && Date.now() - hit.at < 600_000) return hit.models;
+  try {
+    const res = await fetch(`${base}/models`, {
+      headers: { Authorization: `Bearer ${apiKey}` },
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!res.ok) return [];
+    const j = (await res.json()) as { data?: Array<{ id?: string }> };
+    const found = (j.data || [])
+      .map((m) => m.id || "")
+      .filter((id) => /vision|llama-4-scout|llama-4-maverick/i.test(id));
+    groqVisionCache.set(apiKey, { at: Date.now(), models: found });
+    return found;
+  } catch {
+    return [];
+  }
+}
+
 async function callSingleProvider(k: RuntimeKey, args: AiJsonArgs): Promise<unknown> {
   if (k.kind === "gemini") {
     const model = k.model || "gemini-2.5-flash";
@@ -173,11 +195,12 @@ async function callSingleProvider(k: RuntimeKey, args: AiJsonArgs): Promise<unkn
     const base = (k.baseUrl || (k.kind === "groq" ? "https://api.groq.com/openai/v1" : "https://api.openai.com/v1")).replace(/\/+$/, "");
     const primaryModel = k.model || (k.kind === "groq" ? "llama-3.3-70b-versatile" : "gpt-4o-mini");
 
-    // For Groq Vision requests: if the configured model is text-only (e.g. openai/gpt-oss-120b or llama-3.3-70b),
-    // automatically try Groq's vision-capable models as fallback so "AI nhận diện vùng" works out of the box.
+    // For Groq Vision requests: dynamically discover any vision-capable model available on the user's Groq account
+    // so text-only primary models (like openai/gpt-oss-120b) automatically fall back to a real Vision model.
+    const discoveredVision = args.image && k.kind === "groq" ? await discoverGroqVisionModels(base, k.key) : [];
     const modelsToTry =
       args.image && k.kind === "groq"
-        ? [...new Set([primaryModel, "meta-llama/llama-4-scout-17b-16e-instruct", "meta-llama/llama-4-maverick-17b-128e-instruct"])]
+        ? [...new Set([...discoveredVision, primaryModel])]
         : [primaryModel];
 
     const userContent = args.image
