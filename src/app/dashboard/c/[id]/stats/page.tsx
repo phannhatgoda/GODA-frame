@@ -4,7 +4,7 @@ import { ArrowLeft, Download, Lock, PenLine } from "lucide-react";
 import { requireUser, isAdmin } from "@/lib/auth";
 import { getCampaignById } from "@/lib/campaigns";
 import { getStats, recentNames } from "@/lib/stats";
-import { BarList, HourBars, Stat, TrendChart } from "@/components/charts";
+import { BarList, FunnelBars, HourBars, Stat, TrendChart } from "@/components/charts";
 import { statusBadge } from "@/components/CampaignCard";
 import { PublicReportToggle } from "@/components/PublicReportToggle";
 
@@ -22,7 +22,6 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     { label: "Tải thành phẩm về", value: t.download },
     { label: "Chia sẻ", value: t.share },
   ];
-  const fmax = Math.max(1, ...funnel.map((f) => f.value));
 
   return (
     <>
@@ -58,16 +57,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         </div>
         <div className="rounded-2xl border border-line bg-white p-5 shadow-soft">
           <div className="mb-4 font-semibold">Phễu chuyển đổi</div>
-          <ul className="space-y-3">
-            {funnel.map((f, i) => (
-              <li key={f.label}>
-                <div className="mb-1 flex justify-between text-[13px]"><span className="text-ink-2">{f.label}</span><b className="tabular-nums">{f.value.toLocaleString("vi-VN")}</b></div>
-                <div className="h-7 rounded-lg bg-stone-100">
-                  <div className="h-7 rounded-lg" style={{ width: `${Math.max(2, (f.value / fmax) * 100)}%`, background: "#F2622B", opacity: 1 - i * 0.18 }} />
-                </div>
-              </li>
-            ))}
-          </ul>
+          <FunnelBars items={funnel} />
         </div>
       </div>
 

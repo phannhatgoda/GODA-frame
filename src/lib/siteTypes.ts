@@ -81,6 +81,26 @@ export const loginSchema = z.object({
   accentColor: color,
 });
 
+export const upgradeSchema = z.object({
+  mode: z.enum(["contact", "auto"]).default("contact"),
+  contactUrl: z
+    .string()
+    .max(500)
+    .refine((v) => v === "" || /^(https?:\/\/|mailto:|tel:)/i.test(v), "Link nâng cấp không hợp lệ")
+    .default("https://zalo.me/"),
+  buttonLabel: str(50).default("Liên hệ nâng cấp qua Zalo"),
+  note: str(240).default("Liên hệ đội ngũ GODA qua Zalo để được tư vấn và kích hoạt gói phù hợp trong 5 phút."),
+});
+
+export type UpgradeSettings = z.infer<typeof upgradeSchema>;
+
+export const DEFAULT_UPGRADE: UpgradeSettings = {
+  mode: "contact",
+  contactUrl: "https://zalo.me/",
+  buttonLabel: "Liên hệ nâng cấp qua Zalo",
+  note: "Liên hệ đội ngũ GODA qua Zalo để được tư vấn và kích hoạt gói phù hợp trong 5 phút.",
+};
+
 export const siteSchema = z.object({
   brand: z.object({
     name: str(40).min(1),
@@ -103,6 +123,8 @@ export const siteSchema = z.object({
     textColor: "#FFFFFF",
     accentColor: "#FF5A1F",
   }),
+  upgrade: upgradeSchema.default(DEFAULT_UPGRADE),
+  sharedDomains: z.array(z.string().trim().toLowerCase().max(120)).max(20).default([]),
   seo: z.object({ title: str(120), description: str(300), ogImage: url }),
   home: z.object({ v: z.number().int().optional(), sections: z.array(sectionSchema).max(20) }),
   footer: str(300),
@@ -193,6 +215,8 @@ export const DEFAULT_SITE: SiteSettings = {
   brand: { name: "GODA.Frame", slogan: "", showNameWithLogo: true, logoUrl: "", iconUrl: "", primary: "#FF5A1F", ink: "#0C0A09" },
   nav: DEFAULT_NAV,
   login: DEFAULT_LOGIN,
+  upgrade: DEFAULT_UPGRADE,
+  sharedDomains: [],
   seo: {
     title: "GODA Frame — Frame avatar & thiệp mời cho doanh nghiệp",
     description: "Tạo trang frame avatar và thiệp mời có thương hiệu riêng trong 5 phút. AI căn mặt, tách nền ngay trên thiết bị. Thống kê lan toả theo thời gian thực.",
@@ -267,6 +291,8 @@ export function defaultPortal(name: string): SiteSettings {
     brand: { name: name.slice(0, 40) || "Thương hiệu của tôi", slogan: "", showNameWithLogo: true, logoUrl: "", iconUrl: "", primary: "#FF5A1F", ink: "#0C0A09" },
     nav: [],
     login: DEFAULT_LOGIN,
+    upgrade: DEFAULT_UPGRADE,
+    sharedDomains: [],
     seo: { title: name, description: "Tạo avatar & thiệp mời cho các sự kiện của chúng tôi.", ogImage: "" },
     home: {
       sections: [

@@ -17,7 +17,7 @@ async function owned(user: SessionUser, id: string) {
 
 const patch = z.object({
   title: z.string().trim().min(2).max(100).optional(),
-  status: z.enum(["draft", "published", "archived"]).optional(),
+  status: z.enum(["draft", "published", "archived", "deleted"]).optional(),
   slug: z.string().trim().min(3, "Link tối thiểu 3 ký tự").max(48).optional(),
   theme: themeSchema.optional(),
   config: configSchema.optional(),
@@ -34,6 +34,9 @@ export const PATCH = handle(async (req: Request, { params }: Ctx) => {
   const c = await owned(user, (await params).id);
   const body = patch.parse(await req.json());
 
+  if (c.status === "deleted" && !isAdmin(user)) {
+    throw new HttpError(403, "Chiến dịch này đã bị xoá. Liên hệ quản trị viên để khôi phục.");
+  }
   let slug = c.slug;
   if (body.slug !== undefined) {
     slug = slugify(body.slug);
@@ -73,11 +76,20 @@ export const PATCH = handle(async (req: Request, { params }: Ctx) => {
   return ok({ ok: true, slug });
 });
 
-export const DELETE = handle(async (_req: Request, { params }: Ctx) => {
+export const DELETE = handle(async (req: Request, { params }: Ctx) => {
   const user = await apiUser();
   const c = await owned(user, (await params).id);
-  await run("DELETE FROM events WHERE campaign_id = ?", [c.id]);
-  await run("DELETE FROM campaigns WHERE id = ?", [c.id]);
-  await audit(user.id, "campaign.delete", c.id, { title: c.title });
-  return ok();
+  const permanent = new URL(req.url).searchParams.get("permanent") === "1";
+
+  if (permanent && isAdmin(user)) {
+    await run("DELETE FROM events WHERE campaign_id = ?", [c.id]);
+    await run("DELETE FROM campaigns WHERE id = ?", [c.id]);
+    await audit(user.id, "campaign.permanent_delete", c.id, { title: c.title });
+    return ok({ ok: true, permanent: true });
+  }
+
+  // Soft-delete: hidden from user's dashboard, retained in Admin's campaign archive/trash
+  await run("UPDATE campaigns SET status = 'deleted', updated_at = ? WHERE id = ?", [Date.now(), c.id]);
+  await audit(user.id, "campaign.trash", c.id, { title: c.title });
+  return ok({ ok: true, softDeleted: true });
 });

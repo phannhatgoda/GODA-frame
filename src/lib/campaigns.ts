@@ -9,7 +9,7 @@ export interface CampaignRow {
   slug: string;
   type: "avatar" | "invitation";
   title: string;
-  status: "draft" | "published" | "archived";
+  status: "draft" | "published" | "archived" | "deleted";
   theme: string;
   config: string;
   created_at: number;
@@ -51,7 +51,7 @@ export async function getCampaignBySlug(slug: string) {
 
 export async function listCampaigns(ownerId: string | null) {
   const rows = ownerId
-    ? await all<CampaignRow>("SELECT * FROM campaigns WHERE owner_id = ? ORDER BY updated_at DESC", [ownerId])
+    ? await all<CampaignRow>("SELECT * FROM campaigns WHERE owner_id = ? AND status <> 'deleted' ORDER BY updated_at DESC", [ownerId])
     : await all<CampaignRow>("SELECT * FROM campaigns ORDER BY updated_at DESC");
   return rows.map(hydrate);
 }

@@ -1,6 +1,6 @@
 import "server-only";
 import { one, run } from "./db";
-import { DEFAULT_DEMO_SECTION, DEFAULT_LOGIN, DEFAULT_NAV, DEFAULT_SITE, DEFAULT_USECASES_SECTION, siteSchema, type SiteSettings } from "./siteTypes";
+import { DEFAULT_DEMO_SECTION, DEFAULT_LOGIN, DEFAULT_NAV, DEFAULT_SITE, DEFAULT_UPGRADE, DEFAULT_USECASES_SECTION, siteSchema, type SiteSettings } from "./siteTypes";
 
 const g = globalThis as unknown as { __godaSite?: { at: number; v: SiteSettings } };
 
@@ -36,6 +36,8 @@ export async function getSite(fresh = false): Promise<SiteSettings> {
         brand: { ...DEFAULT_SITE.brand, ...(raw.brand || {}) },
         nav: Array.isArray(raw.nav) ? raw.nav : DEFAULT_NAV,
         login: { ...DEFAULT_LOGIN, ...(raw.login || {}) },
+        upgrade: { ...DEFAULT_UPGRADE, ...(raw.upgrade || {}) },
+        sharedDomains: Array.isArray(raw.sharedDomains) ? raw.sharedDomains : [],
         seo: { ...DEFAULT_SITE.seo, ...(raw.seo || {}) },
       };
       const parsed = siteSchema.safeParse(merged);

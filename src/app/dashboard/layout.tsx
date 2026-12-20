@@ -1,6 +1,8 @@
-import { Shell, type NavItem } from "@/components/Shell";
+import { Shell, type NavItem, type ShellPlanInfo } from "@/components/Shell";
 import { requireUser } from "@/lib/auth";
-import { getUserSite } from "@/lib/site";
+import { one } from "@/lib/db";
+import { getPlans } from "@/lib/plans";
+import { getSite, getUserSite } from "@/lib/site";
 import { brandVars } from "@/lib/portal";
 import { SiteProvider } from "@/components/ui";
 
@@ -15,7 +17,37 @@ const nav: NavItem[] = [
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const u = await requireUser();
-  const shell = <Shell nav={nav} user={{ name: u.name, email: u.email, role: u.role }} area="user">{children}</Shell>;
+  const [plans, site, usedRow] = await Promise.all([
+    getPlans(),
+    getSite(),
+    one<{ c: number }>("SELECT COUNT(*) AS c FROM campaigns WHERE owner_id = ? AND status <> 'deleted'", [u.id]),
+  ]);
+  const curPlan = plans.find((p) => p.id === u.plan);
+  const planInfo: ShellPlanInfo = {
+    currentId: u.plan,
+    currentName: curPlan?.name || (u.role !== "user" ? "Quản trị viên" : u.plan.toUpperCase()),
+    usedCampaigns: Number(usedRow?.c || 0),
+    maxCampaigns: u.perms.maxCampaigns,
+    plans: plans.map((p) => ({
+      id: p.id,
+      name: p.name,
+      price: p.price,
+      description: p.description,
+      maxCampaigns: p.features.maxCampaigns,
+      maxStorageMB: p.features.maxStorageMB,
+      invitation: p.features.invitation,
+      customDomain: p.features.customDomain,
+      whiteLabel: p.features.whiteLabel,
+      removeBranding: p.features.removeBranding,
+    })),
+    upgrade: site.upgrade,
+  };
+
+  const shell = (
+    <Shell nav={nav} user={{ name: u.name, email: u.email, role: u.role }} area="user" planInfo={planInfo}>
+      {children}
+    </Shell>
+  );
   // white-label: the customer's dashboard wears their own logo & colours
   const brand = u.perms.whiteLabel && u.role === "user" ? await getUserSite(u.id) : null;
   if (!brand) return shell;

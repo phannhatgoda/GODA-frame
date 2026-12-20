@@ -78,7 +78,7 @@ async function uploadFile(file: File) {
 
 export type OtherCampaign = { id: string; title: string; type: string; status: string };
 
-export function CampaignEditor({ initial, perms, appUrl, others = [] }: { initial: CampaignPublic; perms: Features; appUrl: string; others?: OtherCampaign[] }) {
+export function CampaignEditor({ initial, perms, appUrl, others = [], sharedDomains = [] }: { initial: CampaignPublic; perms: Features; appUrl: string; others?: OtherCampaign[]; sharedDomains?: string[] }) {
   const router = useRouter();
   const toast = useToast();
   const [c, setC] = useState(initial);
@@ -350,7 +350,7 @@ export function CampaignEditor({ initial, perms, appUrl, others = [] }: { initia
             />
           )}
           {tab === "theme" && <ThemeTab title={c.title} frameUrl={c.config.frameUrl} theme={c.theme} setTheme={setTheme} perms={perms} others={others} type={c.type} />}
-          {tab === "share" && <ShareTab c={c} setC={setC} setTheme={setTheme} publicUrl={publicUrl} setStatus={setStatus} />}
+          {tab === "share" && <ShareTab c={c} setC={setC} setTheme={setTheme} publicUrl={publicUrl} sharedDomains={sharedDomains} setStatus={setStatus} />}
         </div>
 
         {/* Right Fixed Stage (No vertical page scroll on desktop!) */}
@@ -1120,7 +1120,7 @@ function ThemeTab({ title, frameUrl, theme, setTheme, perms, others, type }: { t
 }
 
 /* ---------------- Share tab ---------------- */
-function ShareTab({ c, setC, setTheme, publicUrl, setStatus }: { c: CampaignPublic; setC: React.Dispatch<React.SetStateAction<CampaignPublic>>; setTheme: (p: Partial<Theme>) => void; publicUrl: string; setStatus: (s: "draft" | "published" | "archived") => void }) {
+function ShareTab({ c, setC, setTheme, publicUrl, sharedDomains = [], setStatus }: { c: CampaignPublic; setC: React.Dispatch<React.SetStateAction<CampaignPublic>>; setTheme: (p: Partial<Theme>) => void; publicUrl: string; sharedDomains?: string[]; setStatus: (s: "draft" | "published" | "archived") => void }) {
   const [ogTick, setOgTick] = useState(0);
   // the auto image reflects the saved campaign → refresh shortly after edits are autosaved
   useEffect(() => { const t = setTimeout(() => setOgTick(Date.now()), 1800); return () => clearTimeout(t); }, [c.theme, c.config]);
@@ -1129,10 +1129,13 @@ function ShareTab({ c, setC, setTheme, publicUrl, setStatus }: { c: CampaignPubl
   const [qr, setQr] = useState("");
   const [slug, setSlug] = useState(c.slug);
   const [savingSlug, setSavingSlug] = useState(false);
+  const [pickedDomain, setPickedDomain] = useState<string>("");
+
+  const activeUrl = pickedDomain ? `https://${pickedDomain}/f/${c.slug}` : publicUrl;
 
   useEffect(() => {
-    QRCode.toDataURL(publicUrl + "?src=qr", { width: 720, margin: 2, color: { dark: "#0c0a09", light: "#ffffff" } }).then(setQr);
-  }, [publicUrl]);
+    QRCode.toDataURL(activeUrl + "?src=qr", { width: 720, margin: 2, color: { dark: "#0c0a09", light: "#ffffff" } }).then(setQr);
+  }, [activeUrl]);
 
   const copy = async (t: string) => { await navigator.clipboard.writeText(t); toast("Đã sao chép"); };
 
@@ -1176,9 +1179,37 @@ function ShareTab({ c, setC, setTheme, publicUrl, setStatus }: { c: CampaignPubl
             <Button onClick={() => setStatus("published")}><Rocket className="size-4" /> Xuất bản ngay</Button>
           )}
         </div>
-        <div className="mt-4 flex gap-2">
-          <div className="flex h-11 min-w-0 flex-1 items-center rounded-xl border border-line bg-white px-3.5 font-mono text-sm"><span className="truncate">{publicUrl}</span></div>
-          <Button variant="dark" className="h-11" onClick={() => copy(publicUrl)}><Copy className="size-4" /> Sao chép</Button>
+        {sharedDomains.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-medium text-ink-3">Chọn tên miền chia sẻ:</span>
+            <button
+              type="button"
+              onClick={() => setPickedDomain("")}
+              className={cx(
+                "cursor-pointer rounded-full border px-2.5 py-1 text-xs font-medium transition",
+                pickedDomain === "" ? "border-ink bg-ink text-white" : "border-line bg-white text-ink-2 hover:text-ink",
+              )}
+            >
+              Mặc định
+            </button>
+            {sharedDomains.map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setPickedDomain(d)}
+                className={cx(
+                  "cursor-pointer rounded-full border px-2.5 py-1 text-xs font-medium transition",
+                  pickedDomain === d ? "border-brand bg-brand text-white" : "border-line bg-white text-ink-2 hover:text-ink",
+                )}
+              >
+                {d}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="mt-3 flex gap-2">
+          <div className="flex h-11 min-w-0 flex-1 items-center rounded-xl border border-line bg-white px-3.5 font-mono text-sm"><span className="truncate">{activeUrl}</span></div>
+          <Button variant="dark" className="h-11" onClick={() => copy(activeUrl)}><Copy className="size-4" /> Sao chép</Button>
         </div>
       </section>
 
@@ -1226,8 +1257,8 @@ function ShareTab({ c, setC, setTheme, publicUrl, setStatus }: { c: CampaignPubl
             {channels.map((ch) => (
               <div key={ch.k} className="flex items-center gap-2">
                 <span className="w-24 text-sm text-ink-2">{ch.label}</span>
-                <code className="min-w-0 flex-1 truncate rounded-lg bg-stone-100 px-2.5 py-1.5 text-xs">{publicUrl}?src={ch.k}</code>
-                <button onClick={() => copy(`${publicUrl}?src=${ch.k}`)} className="rounded-lg p-1.5 hover:bg-black/5"><Copy className="size-4" /></button>
+                <code className="min-w-0 flex-1 truncate rounded-lg bg-stone-100 px-2.5 py-1.5 text-xs">{activeUrl}?src={ch.k}</code>
+                <button onClick={() => copy(`${activeUrl}?src=${ch.k}`)} className="rounded-lg p-1.5 hover:bg-black/5"><Copy className="size-4" /></button>
               </div>
             ))}
           </div>
