@@ -4,12 +4,12 @@ import { useRouter } from "next/navigation";
 import {
   ChevronDown, Copy, Eye, EyeOff, GripVertical, ImageUp, Laptop, Loader2, Plus, RotateCcw, Save, Smartphone, Trash2, X,
 } from "lucide-react";
-import { api, Button, cx, Field, Input, Segmented, Select, Textarea, useToast } from "../ui";
-import { FEATURE_ICONS, newSection, SECTION_LABEL, type HomeSection, type SectionType, type SiteScope, type SiteSettings } from "@/lib/siteTypes";
+import { api, Button, cx, Field, Input, Logo, Segmented, Select, Switch, Textarea, useToast } from "../ui";
+import { FEATURE_ICONS, newSection, SECTION_LABEL, type HomeSection, type LoginSettings, type NavLinkItem, type SectionType, type SiteScope, type SiteSettings } from "@/lib/siteTypes";
 import { ICONS } from "../home/HomeView";
 import { useFitBox } from "../useFitBox";
 
-type Tab = "brand" | "home" | "seo";
+type Tab = "brand" | "home" | "login" | "seo";
 
 async function upload(file: File) {
   const fd = new FormData();
@@ -124,6 +124,8 @@ export function SiteEditor({ initial, defaults, scope, endpoint, previewSrc, ogP
   }, [dirty]);
 
   const setBrand = (p: Partial<SiteSettings["brand"]>) => setSite((s) => ({ ...s, brand: { ...s.brand, ...p } }));
+  const setNav = (nav: NavLinkItem[]) => setSite((s) => ({ ...s, nav }));
+  const setLogin = (p: Partial<LoginSettings>) => setSite((s) => ({ ...s, login: { ...s.login, ...p } }));
   const setSeo = (p: Partial<SiteSettings["seo"]>) => setSite((s) => ({ ...s, seo: { ...s.seo, ...p } }));
   const sections = site.home.sections;
   const setSections = (l: HomeSection[]) => setSite((s) => ({ ...s, home: { ...s.home, v: 2, sections: l } }));
@@ -163,24 +165,164 @@ export function SiteEditor({ initial, defaults, scope, endpoint, previewSrc, ogP
 
       <div className="grid gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)] lg:px-10">
         <div className="min-w-0 space-y-4">
-          <Segmented<Tab> value={tab} onChange={setTab} className="w-full" options={[{ value: "brand", label: "Thương hiệu" }, { value: "home", label: "Trang chủ" }, { value: "seo", label: "SEO & chia sẻ" }]} />
+          <Segmented<Tab>
+            value={tab}
+            onChange={setTab}
+            className="w-full"
+            options={
+              scope === "platform"
+                ? [
+                    { value: "brand", label: "Thương hiệu & Menu" },
+                    { value: "home", label: "Trang chủ" },
+                    { value: "login", label: "Đăng nhập" },
+                    { value: "seo", label: "SEO" },
+                  ]
+                : [
+                    { value: "brand", label: "Thương hiệu & Menu" },
+                    { value: "home", label: "Trang chủ" },
+                    { value: "seo", label: "SEO & chia sẻ" },
+                  ]
+            }
+          />
 
           {tab === "brand" && (
-            <section className="space-y-4 rounded-2xl border border-line bg-white p-5 shadow-soft" id="card-__brand">
-              <Field label="Tên thương hiệu" hint="Dấu “.” trong tên sẽ được tô màu chủ đạo, VD: GODA.Frame"><Input value={site.brand.name} onChange={(e) => setBrand({ name: e.target.value })} maxLength={40} /></Field>
-              <ImageField label="Logo" value={site.brand.logoUrl} onChange={(u) => setBrand({ logoUrl: u })} hint="PNG nền trong suốt, cao ~64px. Khi có logo, tên chữ sẽ được ẩn." wide />
-              <ImageField label="Icon / favicon" value={site.brand.iconUrl} onChange={(u) => setBrand({ iconUrl: u })} hint="Ảnh vuông 512×512 — hiện trên tab trình duyệt và màn hình chính" />
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Màu chủ đạo" hint="Nút, điểm nhấn toàn hệ thống">
-                  <div className="flex items-center gap-2 rounded-xl border border-line p-1.5"><input type="color" value={site.brand.primary} onChange={(e) => setBrand({ primary: e.target.value })} className="h-8 w-10" /><span className="font-mono text-xs text-ink-3">{site.brand.primary}</span></div>
+            <div className="space-y-4">
+              <section className="space-y-4 rounded-2xl border border-line bg-white p-5 shadow-soft" id="card-__brand">
+                <div className="rounded-xl border border-line bg-canvas/70 px-4 py-3">
+                  <div className="mb-1.5 text-[11px] font-medium text-ink-3">Xem trước cụm Logo trên thanh menu</div>
+                  <Logo
+                    brand={{
+                      name: site.brand.name,
+                      logoUrl: site.brand.logoUrl,
+                      slogan: site.brand.slogan,
+                      showNameWithLogo: site.brand.showNameWithLogo,
+                    }}
+                  />
+                </div>
+                <Field label="Tên thương hiệu" hint="Dấu “.” trong tên sẽ được tô màu chủ đạo, VD: PiX.GODA hoặc GODA.Frame">
+                  <Input value={site.brand.name} onChange={(e) => setBrand({ name: e.target.value })} maxLength={40} />
                 </Field>
-                <Field label="Màu chữ đậm / nền tối">
-                  <div className="flex items-center gap-2 rounded-xl border border-line p-1.5"><input type="color" value={site.brand.ink} onChange={(e) => setBrand({ ink: e.target.value })} className="h-8 w-10" /><span className="font-mono text-xs text-ink-3">{site.brand.ink}</span></div>
+                <Field label="Slogan bên dưới tên thương hiệu" hint="Hiện nhỏ gọn ngay dưới tên, VD: Find Your Moments">
+                  <Input value={site.brand.slogan || ""} onChange={(e) => setBrand({ slogan: e.target.value })} maxLength={80} placeholder="VD: Find Your Moments" />
+                </Field>
+                <ImageField label="Logo / Biểu tượng" value={site.brand.logoUrl} onChange={(u) => setBrand({ logoUrl: u })} hint="PNG/WebP nền trong suốt. Có thể bật hiển thị kèm tên & slogan bên cạnh." wide />
+                {site.brand.logoUrl && (
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-canvas/50 px-3.5 py-2.5">
+                    <div>
+                      <div className="text-sm font-medium text-ink">Hiện tên & slogan bên cạnh logo</div>
+                      <div className="text-xs text-ink-3">Tắt nếu ảnh logo của bạn đã có sẵn chữ thương hiệu.</div>
+                    </div>
+                    <Switch checked={site.brand.showNameWithLogo !== false} onChange={(v) => setBrand({ showNameWithLogo: v })} />
+                  </div>
+                )}
+                <ImageField label="Icon / favicon" value={site.brand.iconUrl} onChange={(u) => setBrand({ iconUrl: u })} hint="Ảnh vuông 512×512 — hiện trên tab trình duyệt và màn hình chính" />
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label="Màu chủ đạo" hint="Nút, điểm nhấn toàn hệ thống">
+                    <div className="flex items-center gap-2 rounded-xl border border-line p-1.5"><input type="color" value={site.brand.primary} onChange={(e) => setBrand({ primary: e.target.value })} className="h-8 w-10" /><span className="font-mono text-xs text-ink-3">{site.brand.primary}</span></div>
+                  </Field>
+                  <Field label="Màu chữ đậm / nền tối">
+                    <div className="flex items-center gap-2 rounded-xl border border-line p-1.5"><input type="color" value={site.brand.ink} onChange={(e) => setBrand({ ink: e.target.value })} className="h-8 w-10" /><span className="font-mono text-xs text-ink-3">{site.brand.ink}</span></div>
+                  </Field>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {[["#FF5A1F", "#0C0A09"], ["#F37021", "#0A2463"], ["#2346FF", "#0B1233"], ["#0F9D74", "#0A2A20"], ["#D61F69", "#2B0A18"], ["#7C3AED", "#1E1B4B"]].map(([p, k]) => (
+                    <button key={p} onClick={() => setBrand({ primary: p, ink: k })} className="flex overflow-hidden rounded-full ring-1 ring-line transition hover:scale-105"><span className="size-7" style={{ background: p }} /><span className="size-7" style={{ background: k }} /></button>
+                  ))}
+                </div>
+              </section>
+
+              <section className="space-y-3 rounded-2xl border border-line bg-white p-5 shadow-soft">
+                <div>
+                  <h3 className="text-sm font-semibold text-ink">Liên kết trên thanh Menu</h3>
+                  <p className="mt-0.5 text-xs text-ink-3">Hiển thị trên thanh điều hướng desktop và trong menu 3 gạch (☰) trên điện thoại. Hỗ trợ neo trang (#demo, #how), trang nội bộ (/login) hoặc link ngoài (https://...).</p>
+                </div>
+                <ItemList
+                  items={site.nav || []}
+                  max={10}
+                  set={setNav}
+                  make={() => ({ label: "Liên kết mới", href: "https://", newTab: false })}
+                  render={(it, u) => (
+                    <>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Input className="h-9 text-sm" value={it.label} onChange={(e) => u({ label: e.target.value })} placeholder="Tên menu" maxLength={50} />
+                        <Input className="h-9 font-mono text-xs" value={it.href} onChange={(e) => u({ href: e.target.value })} placeholder="#demo hoặc https://..." maxLength={500} />
+                      </div>
+                      <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-ink-2">
+                        <input type="checkbox" checked={Boolean(it.newTab)} onChange={(e) => u({ newTab: e.target.checked })} className="size-3.5 rounded" />
+                        <span>Mở trong tab mới</span>
+                      </label>
+                    </>
+                  )}
+                />
+              </section>
+            </div>
+          )}
+
+          {tab === "login" && (
+            <section className="space-y-4 rounded-2xl border border-line bg-white p-5 shadow-soft">
+              <div>
+                <h3 className="text-sm font-semibold text-ink">Nội dung khung đăng nhập (bên trái)</h3>
+                <p className="mt-0.5 text-xs text-ink-3">Tuỳ chỉnh lời chào trên trang /login.</p>
+              </div>
+              <Field label="Tiêu đề chính">
+                <Input value={site.login.heading} onChange={(e) => setLogin({ heading: e.target.value })} maxLength={120} />
+              </Field>
+              <Field label="Mô tả dưới tiêu đề">
+                <Textarea rows={2} value={site.login.subheading} onChange={(e) => setLogin({ subheading: e.target.value })} maxLength={240} />
+              </Field>
+
+              <div className="border-t border-line pt-4">
+                <h3 className="text-sm font-semibold text-ink">Cột giới thiệu (bên phải)</h3>
+                <p className="mt-0.5 text-xs text-ink-3">Chỉnh màu nền, màu chữ, ảnh minh hoạ và thông điệp thương hiệu.</p>
+              </div>
+              <Field label="Nhãn nhỏ phía trên">
+                <Input value={site.login.badge} onChange={(e) => setLogin({ badge: e.target.value })} maxLength={100} />
+              </Field>
+              <Field label="Tiêu đề nổi bật">
+                <Textarea rows={2} value={site.login.title} onChange={(e) => setLogin({ title: e.target.value })} maxLength={180} />
+              </Field>
+              <Field label="Mô tả chi tiết">
+                <Textarea rows={3} value={site.login.desc} onChange={(e) => setLogin({ desc: e.target.value })} maxLength={300} />
+              </Field>
+              <ImageField label="Ảnh minh hoạ riêng" value={site.login.imageUrl} onChange={(u) => setLogin({ imageUrl: u })} hint="Để trống: dùng 2 thẻ frame mẫu mặc định." wide />
+              <div className="grid grid-cols-3 gap-2.5">
+                <Field label="Màu nền">
+                  <div className="flex items-center gap-1.5 rounded-xl border border-line p-1.5">
+                    <input type="color" value={site.login.bgColor} onChange={(e) => setLogin({ bgColor: e.target.value })} className="h-7 w-8" />
+                    <span className="truncate font-mono text-[11px] text-ink-3">{site.login.bgColor}</span>
+                  </div>
+                </Field>
+                <Field label="Màu chữ">
+                  <div className="flex items-center gap-1.5 rounded-xl border border-line p-1.5">
+                    <input type="color" value={site.login.textColor} onChange={(e) => setLogin({ textColor: e.target.value })} className="h-7 w-8" />
+                    <span className="truncate font-mono text-[11px] text-ink-3">{site.login.textColor}</span>
+                  </div>
+                </Field>
+                <Field label="Điểm nhấn">
+                  <div className="flex items-center gap-1.5 rounded-xl border border-line p-1.5">
+                    <input type="color" value={site.login.accentColor} onChange={(e) => setLogin({ accentColor: e.target.value })} className="h-7 w-8" />
+                    <span className="truncate font-mono text-[11px] text-ink-3">{site.login.accentColor}</span>
+                  </div>
                 </Field>
               </div>
               <div className="flex flex-wrap gap-2">
-                {[["#FF5A1F", "#0C0A09"], ["#F37021", "#0A2463"], ["#2346FF", "#0B1233"], ["#0F9D74", "#0A2A20"], ["#D61F69", "#2B0A18"], ["#7C3AED", "#1E1B4B"]].map(([p, k]) => (
-                  <button key={p} onClick={() => setBrand({ primary: p, ink: k })} className="flex overflow-hidden rounded-full ring-1 ring-line transition hover:scale-105"><span className="size-7" style={{ background: p }} /><span className="size-7" style={{ background: k }} /></button>
+                {[
+                  { bg: "#0C0A09", tx: "#FFFFFF", ac: "#FF5A1F", label: "Tối mặc định" },
+                  { bg: "#132248", tx: "#FFFFFF", ac: "#F0B55C", label: "Navy Gold" },
+                  { bg: "#1E3A8A", tx: "#FFFFFF", ac: "#FACC15", label: "Cobalt" },
+                  { bg: "#422A0A", tx: "#FFFDF7", ac: "#F0B55C", label: "Vàng đồng" },
+                  { bg: "#F5F2EC", tx: "#1C1917", ac: "#FF5A1F", label: "Sáng kem" },
+                ].map((p) => (
+                  <button
+                    key={p.label}
+                    type="button"
+                    onClick={() => setLogin({ bgColor: p.bg, textColor: p.tx, accentColor: p.ac })}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-canvas px-2.5 py-1 text-xs font-medium text-ink-2 transition hover:border-brand"
+                  >
+                    <span className="size-3 rounded-full border border-black/15" style={{ background: p.bg }} />
+                    <span className="size-3 rounded-full border border-black/15" style={{ background: p.ac }} />
+                    {p.label}
+                  </button>
                 ))}
               </div>
             </section>
@@ -246,10 +388,77 @@ export function SiteEditor({ initial, defaults, scope, endpoint, previewSrc, ogP
 
         <div className="lg:sticky lg:top-24 lg:flex lg:h-[calc(100dvh-8rem)] lg:flex-col">
           <div className="mb-3 flex items-center justify-between">
-            <span className="flex items-center gap-2 text-sm font-semibold"><Eye className="size-4" /> Xem trước trực tiếp</span>
-            <Segmented value={device} onChange={setDevice} options={[{ value: "desktop", label: <Laptop className="size-4" /> }, { value: "mobile", label: <Smartphone className="size-4" /> }]} />
+            <span className="flex items-center gap-2 text-sm font-semibold">
+              <Eye className="size-4" /> {tab === "login" ? "Xem trước trang đăng nhập (/login)" : "Xem trước trực tiếp"}
+            </span>
+            {tab !== "login" && (
+              <Segmented value={device} onChange={setDevice} options={[{ value: "desktop", label: <Laptop className="size-4" /> }, { value: "mobile", label: <Smartphone className="size-4" /> }]} />
+            )}
           </div>
-          <Preview iframeRef={iframe} device={device} src={previewSrc} />
+          {tab === "login" ? <LoginPreview site={site} /> : <Preview iframeRef={iframe} device={device} src={previewSrc} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function LoginPreview({ site }: { site: SiteSettings }) {
+  const l = site.login;
+  return (
+    <div className="grid flex-1 overflow-hidden rounded-2xl border border-line bg-canvas shadow-lift sm:grid-cols-2">
+      <div className="flex flex-col p-6">
+        <Logo
+          brand={{
+            name: site.brand.name,
+            logoUrl: site.brand.logoUrl,
+            slogan: site.brand.slogan,
+            showNameWithLogo: site.brand.showNameWithLogo,
+          }}
+        />
+        <div className="my-auto py-6">
+          <div className="text-xl font-bold tracking-tight text-ink">{l.heading || "Chào mừng trở lại"}</div>
+          <p className="mt-1.5 text-xs text-ink-3">{l.subheading || "Đăng nhập để quản lý frame và thiệp mời của bạn."}</p>
+          <div className="mt-5 space-y-2.5">
+            <div className="h-9 rounded-xl border border-line bg-white px-3 leading-9 text-xs text-ink-3">ban@congty.vn</div>
+            <div className="h-9 rounded-xl border border-line bg-white px-3 leading-9 text-xs text-ink-3">••••••••</div>
+            <div className="flex h-9 items-center justify-center rounded-xl text-xs font-semibold text-white" style={{ background: site.brand.primary }}>
+              Đăng nhập
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="relative flex flex-col justify-between overflow-hidden p-6" style={{ backgroundColor: l.bgColor, color: l.textColor }}>
+        {l.badge ? (
+          <div className="flex items-center gap-1.5 text-[11px] font-medium opacity-75">
+            <span className="size-1.5 rounded-full" style={{ backgroundColor: l.accentColor }} />
+            <span>{l.badge}</span>
+          </div>
+        ) : (
+          <div />
+        )}
+
+        <div className="my-4">
+          {l.imageUrl ? (
+            <div className="overflow-hidden rounded-2xl border border-white/15 bg-white/[0.06] p-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={l.imageUrl} alt="" className="max-h-44 w-full rounded-xl object-cover" />
+            </div>
+          ) : (
+            <div className="flex items-center gap-3">
+              {["/samples/avatar-ring.svg", "/samples/avatar-badge.svg"].map((src, i) => (
+                <div key={src} className={cx("rounded-2xl border border-white/15 bg-white/[0.06] p-2", i === 1 && "translate-y-3")}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={src} alt="" className="size-20 rounded-xl bg-stone-200 object-contain p-1" />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div>
+          <div className="text-base font-semibold leading-snug">{l.title}</div>
+          {l.desc && <p className="mt-1.5 text-xs leading-relaxed opacity-75">{l.desc}</p>}
         </div>
       </div>
     </div>

@@ -1,7 +1,8 @@
 "use client";
+import { useState } from "react";
 import Link from "next/link";
 import {
-  ArrowRight, BarChart3, Camera, Code2, Globe, Heart, Link2, Palette, ScanFace, ShieldCheck, Sparkles, Users, Wand2, Zap,
+  ArrowRight, BarChart3, Camera, Code2, ExternalLink, Globe, Heart, Link2, Menu, Palette, ScanFace, ShieldCheck, Sparkles, Users, Wand2, X, Zap,
 } from "lucide-react";
 import { cx, Logo } from "@/components/ui";
 import { InteractiveDemo } from "./InteractiveDemo";
@@ -43,8 +44,15 @@ function ViewfinderCorners({ className = "border-ink/25" }: { className?: string
 export type PortalCampaign = { slug: string; title: string; type: string; href: string; image: string };
 
 export function HomeView({ site, loggedIn, editable, selected, scope = "platform", campaigns = [], signupOpen = true }: { site: SiteSettings; loggedIn: boolean; editable?: boolean; selected?: string | null; scope?: "platform" | "portal"; campaigns?: PortalCampaign[]; signupOpen?: boolean }) {
+  const [menuOpen, setMenuOpen] = useState(false);
   const portal = scope === "portal";
-  const brand = { name: site.brand.name, logoUrl: site.brand.logoUrl };
+  const brand = {
+    name: site.brand.name,
+    logoUrl: site.brand.logoUrl,
+    slogan: site.brand.slogan,
+    showNameWithLogo: site.brand.showNameWithLogo,
+  };
+  const navLinks = (site.nav || []).filter((n) => n.label.trim() && n.href.trim());
   const pick = (id: string) => (e: React.MouseEvent) => {
     if (!editable) return;
     e.preventDefault();
@@ -71,45 +79,137 @@ export function HomeView({ site, loggedIn, editable, selected, scope = "platform
         onClickCapture={editable ? pick("__brand") : undefined}
         className={cx("sticky top-0 z-30 border-b border-line/80 bg-canvas/85 backdrop-blur-xl", editable && "cursor-pointer hover:outline hover:outline-2 hover:outline-brand/60", editable && selected === "__brand" && "outline outline-2 outline-brand")}
       >
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-6">
-          <div className="flex items-center gap-6">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-6">
             <Logo brand={brand} />
-            {!portal && (
+            {navLinks.length > 0 && (
               <div className="hidden items-center gap-1 md:flex">
-                <a href="#demo" className="rounded-lg px-3 py-1.5 text-sm font-medium text-ink-2 transition hover:bg-ink/[0.045] hover:text-ink">
-                  Trải nghiệm demo
-                </a>
-                <a href="#how" className="rounded-lg px-3 py-1.5 text-sm font-medium text-ink-2 transition hover:bg-ink/[0.045] hover:text-ink">
-                  Cách hoạt động
-                </a>
+                {navLinks.map((item, idx) => (
+                  <a
+                    key={idx}
+                    href={editable ? undefined : item.href}
+                    target={item.newTab ? "_blank" : undefined}
+                    rel={item.newTab ? "noopener noreferrer" : undefined}
+                    className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-medium text-ink-2 transition hover:bg-ink/[0.045] hover:text-ink"
+                  >
+                    {item.label}
+                    {item.newTab && <ExternalLink className="size-3 opacity-55" />}
+                  </a>
+                ))}
               </div>
             )}
           </div>
-          <nav className="flex items-center gap-2">
-            {portal ? (
-              campaigns.length > 0 && (
-                <a href="#campaigns" className="inline-flex h-9 items-center rounded-xl bg-ink px-4 text-sm font-medium text-white transition hover:bg-ink-2">
-                  Tạo ảnh ngay
-                </a>
-              )
-            ) : loggedIn ? (
-              <Link href="/dashboard" className="inline-flex h-9 items-center rounded-xl bg-ink px-4 text-sm font-medium text-white transition hover:bg-ink-2">
-                Vào Dashboard
-              </Link>
-            ) : (
-              <>
-                <Link href="/login" className="inline-flex h-9 items-center rounded-xl px-3.5 text-sm font-medium text-ink-2 transition hover:bg-ink/[0.045] hover:text-ink">
-                  Đăng nhập
+          <div className="flex items-center gap-2">
+            <nav className="hidden items-center gap-2 md:flex">
+              {portal ? (
+                campaigns.length > 0 && (
+                  <a href="#campaigns" className="inline-flex h-9 items-center rounded-xl bg-ink px-4 text-sm font-medium text-white transition hover:bg-ink-2">
+                    Tạo ảnh ngay
+                  </a>
+                )
+              ) : loggedIn ? (
+                <Link href="/dashboard" className="inline-flex h-9 items-center rounded-xl bg-ink px-4 text-sm font-medium text-white transition hover:bg-ink-2">
+                  Vào Dashboard
                 </Link>
-                {signupOpen && (
-                  <Link href="/register" className="inline-flex h-9 items-center rounded-xl bg-ink px-4 text-sm font-medium text-white transition hover:bg-ink-2">
-                    Dùng miễn phí
+              ) : (
+                <>
+                  <Link href="/login" className="inline-flex h-9 items-center rounded-xl px-3.5 text-sm font-medium text-ink-2 transition hover:bg-ink/[0.045] hover:text-ink">
+                    Đăng nhập
                   </Link>
-                )}
-              </>
-            )}
-          </nav>
+                  {signupOpen && (
+                    <Link href="/register" className="inline-flex h-9 items-center rounded-xl bg-ink px-4 text-sm font-medium text-white transition hover:bg-ink-2">
+                      Dùng miễn phí
+                    </Link>
+                  )}
+                </>
+              )}
+            </nav>
+
+            {/* Mobile primary CTA + 3-bar hamburger button */}
+            <div className="flex items-center gap-1.5 md:hidden">
+              {!portal && (
+                loggedIn ? (
+                  <Link href="/dashboard" className="inline-flex h-9 items-center rounded-xl bg-ink px-3 text-xs font-medium text-white">
+                    Dashboard
+                  </Link>
+                ) : (
+                  <Link href={signupOpen ? "/register" : "/login"} className="inline-flex h-9 items-center rounded-xl bg-ink px-3 text-xs font-medium text-white">
+                    {signupOpen ? "Dùng miễn phí" : "Đăng nhập"}
+                  </Link>
+                )
+              )}
+              <button
+                type="button"
+                aria-label={menuOpen ? "Đóng menu" : "Mở menu"}
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen((v) => !v)}
+                className="grid size-9 cursor-pointer place-items-center rounded-xl border border-line bg-white text-ink transition hover:bg-surface-2"
+              >
+                {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+              </button>
+            </div>
+          </div>
         </div>
+
+        {/* Mobile slide-down menu */}
+        {menuOpen && (
+          <div className="border-t border-line bg-white px-4 pb-4 pt-2 shadow-lift md:hidden">
+            <div className="flex flex-col gap-1">
+              {navLinks.map((item, idx) => (
+                <a
+                  key={idx}
+                  href={editable ? undefined : item.href}
+                  target={item.newTab ? "_blank" : undefined}
+                  rel={item.newTab ? "noopener noreferrer" : undefined}
+                  onClick={() => setMenuOpen(false)}
+                  className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium text-ink transition hover:bg-canvas"
+                >
+                  <span>{item.label}</span>
+                  {item.newTab && <ExternalLink className="size-3.5 text-ink-3" />}
+                </a>
+              ))}
+              {navLinks.length > 0 && <div className="my-1.5 border-t border-line-subtle" />}
+              {portal ? (
+                campaigns.length > 0 && (
+                  <a
+                    href="#campaigns"
+                    onClick={() => setMenuOpen(false)}
+                    className="inline-flex h-10 items-center justify-center rounded-xl bg-ink px-4 text-sm font-medium text-white"
+                  >
+                    Tạo ảnh ngay
+                  </a>
+                )
+              ) : loggedIn ? (
+                <Link
+                  href="/dashboard"
+                  onClick={() => setMenuOpen(false)}
+                  className="inline-flex h-10 items-center justify-center rounded-xl bg-ink px-4 text-sm font-medium text-white"
+                >
+                  Vào Dashboard
+                </Link>
+              ) : (
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <Link
+                    href="/login"
+                    onClick={() => setMenuOpen(false)}
+                    className="inline-flex h-10 items-center justify-center rounded-xl border border-line bg-canvas text-sm font-medium text-ink"
+                  >
+                    Đăng nhập
+                  </Link>
+                  {signupOpen && (
+                    <Link
+                      href="/register"
+                      onClick={() => setMenuOpen(false)}
+                      className="inline-flex h-10 items-center justify-center rounded-xl bg-ink text-sm font-medium text-white"
+                    >
+                      Dùng miễn phí
+                    </Link>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </header>
 
       {site.home.sections.filter((s) => s.visible).map((s) => {

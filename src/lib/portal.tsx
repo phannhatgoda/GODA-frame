@@ -49,7 +49,7 @@ export function portalMetadata(site: SiteSettings, ownerId: string): Metadata {
 export function Portal({ site, campaigns }: { site: SiteSettings; campaigns: PortalCampaign[] }) {
   return (
     <div style={brandVars(site)} className="bg-canvas">
-      <SiteProvider value={{ name: site.brand.name, logoUrl: site.brand.logoUrl }}>
+      <SiteProvider value={{ name: site.brand.name, logoUrl: site.brand.logoUrl, slogan: site.brand.slogan, showNameWithLogo: site.brand.showNameWithLogo }}>
         <HomeView site={site} loggedIn={false} scope="portal" campaigns={campaigns} />
       </SiteProvider>
     </div>

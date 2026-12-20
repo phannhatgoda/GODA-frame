@@ -21,7 +21,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
   if (!brand) return shell;
   return (
     <div style={brandVars(brand)}>
-      <SiteProvider value={{ name: brand.brand.name, logoUrl: brand.brand.logoUrl }}>{shell}</SiteProvider>
+      <SiteProvider value={{ name: brand.brand.name, logoUrl: brand.brand.logoUrl, slogan: brand.brand.slogan, showNameWithLogo: brand.brand.showNameWithLogo }}>{shell}</SiteProvider>
     </div>
   );
 }

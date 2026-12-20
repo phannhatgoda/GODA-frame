@@ -28,16 +28,78 @@ export const sectionSchema = z.discriminatedUnion("type", [
   z.object({ ...base, type: z.literal("campaigns"), title: str(160), subtitle: str(300) }),
 ]);
 
+const navHref = z
+  .string()
+  .max(500)
+  .refine((v) => v === "" || v.startsWith("#") || v.startsWith("/") || /^https?:\/\//i.test(v), "Đường dẫn menu không hợp lệ");
+
+export const navItemSchema = z.object({
+  label: str(50),
+  href: navHref,
+  newTab: z.boolean().optional(),
+});
+
+export const loginSchema = z.object({
+  heading: str(120),
+  subheading: str(240),
+  badge: str(100),
+  title: str(180),
+  desc: str(300),
+  imageUrl: url,
+  bgColor: color,
+  textColor: color,
+  accentColor: color,
+});
+
 export const siteSchema = z.object({
-  brand: z.object({ name: str(40).min(1), logoUrl: url, iconUrl: url, primary: color, ink: color }),
+  brand: z.object({
+    name: str(40).min(1),
+    slogan: str(80).default(""),
+    showNameWithLogo: z.boolean().default(true),
+    logoUrl: url,
+    iconUrl: url,
+    primary: color,
+    ink: color,
+  }),
+  nav: z.array(navItemSchema).max(10).default([]),
+  login: loginSchema.default({
+    heading: "Chào mừng trở lại",
+    subheading: "Đăng nhập để quản lý frame và thiệp mời của bạn.",
+    badge: "Studio tạo frame & thiệp mời doanh nghiệp",
+    title: "Một đường link. Hàng nghìn nhân viên cùng khoác lên “màu áo” chung.",
+    desc: "Frame avatar & thiệp mời mang thương hiệu riêng — AI căn mặt, tách nền ngay trên điện thoại của khách.",
+    imageUrl: "",
+    bgColor: "#0C0A09",
+    textColor: "#FFFFFF",
+    accentColor: "#FF5A1F",
+  }),
   seo: z.object({ title: str(120), description: str(300), ogImage: url }),
   home: z.object({ v: z.number().int().optional(), sections: z.array(sectionSchema).max(20) }),
   footer: str(300),
 });
 
+export type NavLinkItem = z.infer<typeof navItemSchema>;
+export type LoginSettings = z.infer<typeof loginSchema>;
 export type SiteSettings = z.infer<typeof siteSchema>;
 export type HomeSection = SiteSettings["home"]["sections"][number];
 export type SectionType = HomeSection["type"];
+
+export const DEFAULT_NAV: NavLinkItem[] = [
+  { label: "Trải nghiệm demo", href: "#demo", newTab: false },
+  { label: "Cách hoạt động", href: "#how", newTab: false },
+];
+
+export const DEFAULT_LOGIN: LoginSettings = {
+  heading: "Chào mừng trở lại",
+  subheading: "Đăng nhập để quản lý frame và thiệp mời của bạn.",
+  badge: "Studio tạo frame & thiệp mời doanh nghiệp",
+  title: "Một đường link. Hàng nghìn nhân viên cùng khoác lên “màu áo” chung.",
+  desc: "Frame avatar & thiệp mời mang thương hiệu riêng — AI căn mặt, tách nền ngay trên điện thoại của khách.",
+  imageUrl: "",
+  bgColor: "#0C0A09",
+  textColor: "#FFFFFF",
+  accentColor: "#FF5A1F",
+};
 
 export const DEFAULT_DEMO_SECTION: Extract<HomeSection, { type: "demo" }> = {
   id: "demo",
@@ -96,7 +158,9 @@ export const DEFAULT_USECASES_SECTION: Extract<HomeSection, { type: "usecases" }
 };
 
 export const DEFAULT_SITE: SiteSettings = {
-  brand: { name: "GODA.Frame", logoUrl: "", iconUrl: "", primary: "#FF5A1F", ink: "#0C0A09" },
+  brand: { name: "GODA.Frame", slogan: "", showNameWithLogo: true, logoUrl: "", iconUrl: "", primary: "#FF5A1F", ink: "#0C0A09" },
+  nav: DEFAULT_NAV,
+  login: DEFAULT_LOGIN,
   seo: {
     title: "GODA Frame — Frame avatar & thiệp mời cho doanh nghiệp",
     description: "Tạo trang frame avatar và thiệp mời có thương hiệu riêng trong 5 phút. AI căn mặt, tách nền ngay trên thiết bị. Thống kê lan toả theo thời gian thực.",
@@ -168,7 +232,9 @@ export type SiteScope = "platform" | "portal";
 /** Starting point for a customer's own brand portal. */
 export function defaultPortal(name: string): SiteSettings {
   return {
-    brand: { name: name.slice(0, 40) || "Thương hiệu của tôi", logoUrl: "", iconUrl: "", primary: "#FF5A1F", ink: "#0C0A09" },
+    brand: { name: name.slice(0, 40) || "Thương hiệu của tôi", slogan: "", showNameWithLogo: true, logoUrl: "", iconUrl: "", primary: "#FF5A1F", ink: "#0C0A09" },
+    nav: [],
+    login: DEFAULT_LOGIN,
     seo: { title: name, description: "Tạo avatar & thiệp mời cho các sự kiện của chúng tôi.", ogImage: "" },
     home: {
       sections: [

@@ -1,6 +1,6 @@
 import "server-only";
 import { one, run } from "./db";
-import { DEFAULT_DEMO_SECTION, DEFAULT_SITE, DEFAULT_USECASES_SECTION, siteSchema, type SiteSettings } from "./siteTypes";
+import { DEFAULT_DEMO_SECTION, DEFAULT_LOGIN, DEFAULT_NAV, DEFAULT_SITE, DEFAULT_USECASES_SECTION, siteSchema, type SiteSettings } from "./siteTypes";
 
 const g = globalThis as unknown as { __godaSite?: { at: number; v: SiteSettings } };
 
@@ -29,7 +29,16 @@ export async function getSite(fresh = false): Promise<SiteSettings> {
   try {
     const r = await one<{ v: string }>("SELECT v FROM settings WHERE k = 'site'");
     if (r) {
-      const parsed = siteSchema.safeParse({ ...DEFAULT_SITE, ...JSON.parse(r.v) });
+      const raw = JSON.parse(r.v) as Partial<SiteSettings>;
+      const merged = {
+        ...DEFAULT_SITE,
+        ...raw,
+        brand: { ...DEFAULT_SITE.brand, ...(raw.brand || {}) },
+        nav: Array.isArray(raw.nav) ? raw.nav : DEFAULT_NAV,
+        login: { ...DEFAULT_LOGIN, ...(raw.login || {}) },
+        seo: { ...DEFAULT_SITE.seo, ...(raw.seo || {}) },
+      };
+      const parsed = siteSchema.safeParse(merged);
       if (parsed.success) v = upgradeLegacyHome(parsed.data);
     }
   } catch {
@@ -58,7 +67,16 @@ export async function getUserSite(userId: string, fresh = false): Promise<SiteSe
   try {
     const r = await one<{ v: string }>("SELECT v FROM settings WHERE k = ?", ["brand:" + userId]);
     if (r) {
-      const p = siteSchema.safeParse(JSON.parse(r.v));
+      const raw = JSON.parse(r.v) as Partial<SiteSettings>;
+      const merged = {
+        ...DEFAULT_SITE,
+        ...raw,
+        brand: { ...DEFAULT_SITE.brand, ...(raw.brand || {}) },
+        nav: Array.isArray(raw.nav) ? raw.nav : [],
+        login: { ...DEFAULT_LOGIN, ...(raw.login || {}) },
+        seo: { ...DEFAULT_SITE.seo, ...(raw.seo || {}) },
+      };
+      const p = siteSchema.safeParse(merged);
       if (p.success) v = p.data;
     }
   } catch {}

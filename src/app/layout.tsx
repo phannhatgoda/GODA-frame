@@ -36,7 +36,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
       </head>
       <body>
-        <SiteProvider value={{ name: s.brand.name, logoUrl: s.brand.logoUrl }}>
+        <SiteProvider value={{ name: s.brand.name, logoUrl: s.brand.logoUrl, slogan: s.brand.slogan, showNameWithLogo: s.brand.showNameWithLogo }}>
           <ToastProvider>{children}</ToastProvider>
         </SiteProvider>
       </body>

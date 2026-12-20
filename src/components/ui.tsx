@@ -193,8 +193,8 @@ export async function api<T = unknown>(url: string, init?: RequestInit & { json?
 }
 
 /* ---------- Platform branding (set by the Super Admin) ---------- */
-type Brand = { name: string; logoUrl: string };
-const SiteCtx = createContext<Brand>({ name: "GODA.Frame", logoUrl: "" });
+export type Brand = { name: string; logoUrl: string; slogan?: string; showNameWithLogo?: boolean };
+const SiteCtx = createContext<Brand>({ name: "GODA.Frame", logoUrl: "", slogan: "", showNameWithLogo: true });
 export const useBrand = () => useContext(SiteCtx);
 export function SiteProvider({ value, children }: { value: Brand; children: ReactNode }) {
   return <SiteCtx.Provider value={value}>{children}</SiteCtx.Provider>;
@@ -212,20 +212,33 @@ export function BrandName({ name, dark }: { name: string; dark?: boolean }) {
 export function Logo({ className, dark, brand }: { className?: string; dark?: boolean; brand?: Brand }) {
   const ctx = useBrand();
   const b = brand ?? ctx;
+  const showText = !b.logoUrl || b.showNameWithLogo !== false;
   return (
-    <span className={cx("inline-flex items-center gap-2 font-bold tracking-tight", className)}>
+    <span className={cx("inline-flex items-center gap-2.5 font-bold tracking-tight", className)}>
       {b.logoUrl ? (
-        // an uploaded logo usually already contains the wordmark
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={b.logoUrl} alt={b.name} className="h-8 w-auto max-w-[180px] object-contain" />
+        <img
+          src={b.logoUrl}
+          alt={b.name}
+          className={cx("w-auto shrink-0 object-contain", showText ? "h-9 max-w-[120px]" : "h-8 max-w-[180px]")}
+        />
       ) : (
-        <>
-          <span className="relative grid size-8 place-items-center rounded-[10px] bg-ink text-white">
-            <span className="absolute inset-[5px] rounded-[6px] border-2 border-brand" />
-            <span className="relative text-[13px] font-extrabold">{(b.name[0] || "G").toUpperCase()}</span>
+        <span className="relative grid size-8 shrink-0 place-items-center rounded-[10px] bg-ink text-white">
+          <span className="absolute inset-[5px] rounded-[6px] border-2 border-brand" />
+          <span className="relative text-[13px] font-extrabold">{(b.name[0] || "G").toUpperCase()}</span>
+        </span>
+      )}
+      {showText && (
+        <span className="flex flex-col leading-tight">
+          <span className="text-[15.5px] font-bold leading-[1.15] tracking-tight">
+            <BrandName name={b.name} dark={dark} />
           </span>
-          <BrandName name={b.name} dark={dark} />
-        </>
+          {b.slogan && (
+            <span className={cx("mt-0.5 text-[11px] font-normal leading-tight tracking-normal", dark ? "text-white/65" : "text-ink-3")}>
+              {b.slogan}
+            </span>
+          )}
+        </span>
       )}
     </span>
   );
