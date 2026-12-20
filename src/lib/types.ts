@@ -149,6 +149,7 @@ export interface FrameConfig {
   ai: { face: boolean; background: boolean; filters: boolean; caption: boolean };
   bgFill: string;
   collectNames: boolean;
+  publicStats?: boolean;
   format: "png" | "jpg";
 }
 

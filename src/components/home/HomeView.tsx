@@ -331,7 +331,14 @@ export function HomeView({ site, loggedIn, editable, selected, scope = "platform
           case "demo":
             return wrap(
               s,
-              <InteractiveDemo ctaHref={href(true)} badge={s.badge} title={s.title} subtitle={s.subtitle} />,
+              <InteractiveDemo
+                ctaHref={href(true)}
+                badge={s.badge}
+                title={s.title}
+                subtitle={s.subtitle}
+                campaigns={s.campaigns}
+                embedHeight={s.embedHeight}
+              />,
             );
           case "steps":
             return wrap(

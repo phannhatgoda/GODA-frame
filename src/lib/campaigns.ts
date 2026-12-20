@@ -138,5 +138,6 @@ export const configSchema = z.object({
   ai: z.object({ face: z.boolean(), background: z.boolean(), filters: z.boolean(), caption: z.boolean() }),
   bgFill: color,
   collectNames: z.boolean(),
+  publicStats: z.boolean().optional().default(false),
   format: z.enum(["png", "jpg"]),
 });

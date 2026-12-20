@@ -5,7 +5,7 @@ import {
   ChevronDown, Copy, Eye, EyeOff, GripVertical, ImageUp, Laptop, Loader2, Plus, RotateCcw, Save, Smartphone, Trash2, X,
 } from "lucide-react";
 import { api, Button, cx, Field, Input, Logo, Segmented, Select, Switch, Textarea, useToast } from "../ui";
-import { FEATURE_ICONS, newSection, SECTION_LABEL, type HomeSection, type LoginSettings, type NavLinkItem, type SectionType, type SiteScope, type SiteSettings } from "@/lib/siteTypes";
+import { extractCampaignSlug, FEATURE_ICONS, newSection, SECTION_LABEL, type HomeSection, type LoginSettings, type NavLinkItem, type SectionType, type SiteScope, type SiteSettings } from "@/lib/siteTypes";
 import { ICONS } from "../home/HomeView";
 import { useFitBox } from "../useFitBox";
 
@@ -537,7 +537,65 @@ function SectionForm({ s, upd }: { s: HomeSection; upd: (p: Partial<HomeSection>
           <Field label="Nhãn nhỏ phía trên"><Input value={s.badge} onChange={(e) => upd({ badge: e.target.value })} /></Field>
           <Field label="Tiêu đề khối"><Textarea rows={2} value={s.title} onChange={(e) => upd({ title: e.target.value })} /></Field>
           <Field label="Mô tả"><Textarea rows={3} value={s.subtitle} onChange={(e) => upd({ subtitle: e.target.value })} /></Field>
-          <p className="rounded-xl bg-stone-50 p-3 text-xs text-ink-3">Khung trải nghiệm tương tác (Frame Avatar AI, Thiệp mời, AI tạo chiến dịch) tự động hiển thị bên dưới phần tiêu đề này.</p>
+          <div className="border-t border-line pt-3">
+            <div className="text-xs font-semibold uppercase tracking-wider text-ink-3">Nhúng chiến dịch thật (tuỳ chọn)</div>
+            <p className="mt-1 text-xs text-ink-3">
+              Dán <strong>mã nhúng &lt;iframe&gt;</strong>, <strong>link chiến dịch</strong> hoặc <strong>slug</strong> (VD: <code className="rounded bg-stone-100 px-1">yep-2026</code>). Khách tạo ảnh ngay tại đây và hệ thống đo lường trực tiếp dưới nguồn <code className="rounded bg-stone-100 px-1">home-demo</code>. Để trống = dùng khung mô phỏng mặc định.
+            </p>
+          </div>
+          <ItemList
+            items={s.campaigns || []}
+            max={5}
+            set={(campaigns) => upd({ campaigns })}
+            make={() => ({ label: "Frame Avatar thực tế", slug: "", showDemoLink: true, showReportLink: true })}
+            render={(it, u) => {
+              const resolved = extractCampaignSlug(it.slug);
+              return (
+                <>
+                  <Input className="h-9 text-sm" value={it.label} onChange={(e) => u({ label: e.target.value })} placeholder="Tên tab hiển thị (VD: Frame Avatar 2026)" maxLength={50} />
+                  <Textarea
+                    rows={2}
+                    className="font-mono text-xs"
+                    value={it.slug}
+                    onChange={(e) => u({ slug: e.target.value })}
+                    placeholder="Dán slug (yep-2026), link (/f/yep-2026) hoặc nguyên đoạn mã <iframe ...>"
+                    maxLength={600}
+                  />
+                  {resolved ? (
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-emerald-700">
+                      <span>✓ Đã nhận diện chiến dịch: <strong>/f/{resolved}</strong></span>
+                      <span>· Báo cáo: <strong>/r/{resolved}</strong></span>
+                    </div>
+                  ) : it.slug.trim() ? (
+                    <div className="text-[11px] text-amber-700">Chưa nhận diện được slug hợp lệ từ đoạn nhập trên.</div>
+                  ) : null}
+                  <div className="flex flex-wrap gap-4 pt-0.5 text-xs text-ink-2">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5">
+                      <input type="checkbox" checked={it.showDemoLink !== false} onChange={(e) => u({ showDemoLink: e.target.checked })} className="size-3.5 rounded" />
+                      <span>Hiện link trải nghiệm đầy đủ</span>
+                    </label>
+                    <label className="inline-flex cursor-pointer items-center gap-1.5">
+                      <input type="checkbox" checked={it.showReportLink !== false} onChange={(e) => u({ showReportLink: e.target.checked })} className="size-3.5 rounded" />
+                      <span>Hiện link báo cáo đo lường</span>
+                    </label>
+                  </div>
+                </>
+              );
+            }}
+          />
+          {(s.campaigns || []).length > 0 && (
+            <Field label={`Chiều cao khung nhúng (${s.embedHeight || 700}px)`}>
+              <input
+                type="range"
+                min={520}
+                max={1050}
+                step={20}
+                value={s.embedHeight || 700}
+                onChange={(e) => upd({ embedHeight: Number(e.target.value) })}
+                className="w-full"
+              />
+            </Field>
+          )}
         </>
       );
     case "steps":

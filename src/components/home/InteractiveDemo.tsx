@@ -3,7 +3,9 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import {
   ArrowRight,
+  BarChart3,
   Check,
+  ExternalLink,
   ImagePlus,
   Mail,
   RotateCcw,
@@ -13,6 +15,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { cx } from "@/components/ui";
+import { extractCampaignSlug, type DemoCampaignItem } from "@/lib/siteTypes";
 
 type DemoTab = "avatar" | "invitation" | "ai";
 
@@ -105,12 +108,20 @@ export function InteractiveDemo({
   badge = "Trải nghiệm trực tiếp · Không cần đăng nhập",
   title = "Thử ngay những gì khách hàng và ban tổ chức sẽ thao tác.",
   subtitle = "Bấm thử từng chế độ bên dưới để xem AI tự căn khuôn mặt, tách nền, cá nhân hoá thiệp mời và dựng trọn bộ chiến dịch tự động trong v2.",
+  campaigns = [],
+  embedHeight = 700,
 }: {
   ctaHref: string;
   badge?: string;
   title?: string;
   subtitle?: string;
+  campaigns?: DemoCampaignItem[];
+  embedHeight?: number;
 }) {
+  const realCampaigns = (campaigns || [])
+    .map((c) => ({ ...c, resolvedSlug: extractCampaignSlug(c.slug) }))
+    .filter((c) => c.resolvedSlug.length >= 3);
+  const [realIdx, setRealIdx] = useState(0);
   const [tab, setTab] = useState<DemoTab>("avatar");
 
   // Avatar demo state
@@ -136,6 +147,99 @@ export function InteractiveDemo({
     if (!f) return;
     if (customPhoto) URL.revokeObjectURL(customPhoto);
     setCustomPhoto(URL.createObjectURL(f));
+  }
+
+  if (realCampaigns.length > 0) {
+    const active = realCampaigns[Math.min(realIdx, realCampaigns.length - 1)];
+    const slug = active.resolvedSlug;
+    return (
+      <div id="demo" className="scroll-mt-20 border-b border-line bg-canvas py-20 lg:py-24">
+        <div className="mx-auto max-w-6xl px-5 sm:px-6">
+          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+            <div className="max-w-2xl">
+              {badge && (
+                <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1 text-xs font-medium text-ink-2">
+                  <Sparkles className="size-3.5 text-brand" /> {badge}
+                </span>
+              )}
+              {title && (
+                <h2 className="mt-4 text-2xl font-bold leading-[1.15] tracking-[-0.028em] text-ink sm:text-[36px]">
+                  {title}
+                </h2>
+              )}
+              {subtitle && (
+                <p className="mt-3 text-[15.5px] leading-relaxed text-ink-2">
+                  {subtitle}
+                </p>
+              )}
+            </div>
+
+            {realCampaigns.length > 1 && (
+              <div className="inline-flex w-full flex-wrap rounded-2xl border border-line bg-white p-1.5 shadow-soft sm:w-auto">
+                {realCampaigns.map((item, idx) => (
+                  <button
+                    key={item.resolvedSlug + idx}
+                    type="button"
+                    onClick={() => setRealIdx(idx)}
+                    className={cx(
+                      "flex flex-1 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-[13px] font-medium transition sm:flex-initial",
+                      realIdx === idx ? "bg-ink text-white shadow-sm" : "text-ink-2 hover:bg-canvas hover:text-ink",
+                    )}
+                  >
+                    <Sparkles className="size-3.5" />
+                    {item.label || item.resolvedSlug}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Real embedded campaign stage (tracks live analytics under ?src=home-demo) */}
+          <div className="mt-8 overflow-hidden rounded-[26px] border border-line bg-white shadow-lift">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-2/80 px-4 py-3 sm:px-6">
+              <div className="flex items-center gap-2 text-xs font-medium text-ink-2">
+                <span className="size-2 rounded-full bg-emerald-500" />
+                <span>Chiến dịch thực tế:</span>
+                <strong className="text-ink">{active.label || slug}</strong>
+                <span className="hidden text-ink-3 sm:inline">· Mọi lượt tạo ảnh đều được đo lường trực tiếp</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {active.showDemoLink !== false && (
+                  <a
+                    href={`/f/${slug}?src=home-demo`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-medium text-ink transition hover:border-brand/50 hover:text-brand"
+                  >
+                    Mở trang đầy đủ <ExternalLink className="size-3.5" />
+                  </a>
+                )}
+                {active.showReportLink !== false && (
+                  <a
+                    href={`/r/${slug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-ink px-3 text-xs font-medium text-white transition hover:bg-ink-2"
+                  >
+                    <BarChart3 className="size-3.5" /> Xem báo cáo đo lường
+                  </a>
+                )}
+              </div>
+            </div>
+
+            <iframe
+              key={slug}
+              src={`/embed/${slug}?src=home-demo`}
+              title={active.label || `Trải nghiệm ${slug}`}
+              allow="camera; clipboard-write"
+              loading="lazy"
+              className="block w-full border-0 bg-white"
+              style={{ height: `${Math.min(1100, Math.max(480, embedHeight || 700))}px` }}
+            />
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (

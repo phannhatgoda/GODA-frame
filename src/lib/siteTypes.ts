@@ -9,9 +9,39 @@ const url = z.string().max(500).refine((v) => v === "" || v.startsWith("/") || /
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 const base = { id: str(40), visible: z.boolean() };
 
+export const demoCampaignSchema = z.object({
+  label: str(50),
+  slug: str(600),
+  showDemoLink: z.boolean().default(true),
+  showReportLink: z.boolean().default(true),
+});
+
+export type DemoCampaignItem = z.infer<typeof demoCampaignSchema>;
+
+/** Extracts a campaign slug from raw slug, /f/<slug>, /embed/<slug>, full URL, or HTML <iframe>/<script> embed code. */
+export function extractCampaignSlug(raw: string): string {
+  const s = (raw || "").trim();
+  if (!s) return "";
+  const dataAttr = s.match(/data-campaign=["']([a-z0-9-]+)["']/i);
+  if (dataAttr) return dataAttr[1];
+  const pathMatch = s.match(/\/(?:f|embed|r)\/([a-z0-9-]+)/i);
+  if (pathMatch) return pathMatch[1];
+  const plain = s.replace(/^\/+|\/+$/g, "");
+  if (/^[a-z0-9-]{3,60}$/i.test(plain)) return plain;
+  return "";
+}
+
 export const sectionSchema = z.discriminatedUnion("type", [
   z.object({ ...base, type: z.literal("hero"), badge: str(80), title: str(160), highlight: str(60), subtitle: str(400), ctaPrimary: str(40), ctaSecondary: str(40), image: url }),
-  z.object({ ...base, type: z.literal("demo"), badge: str(100), title: str(160), subtitle: str(350) }),
+  z.object({
+    ...base,
+    type: z.literal("demo"),
+    badge: str(100),
+    title: str(160),
+    subtitle: str(350),
+    campaigns: z.array(demoCampaignSchema).max(5).optional().default([]),
+    embedHeight: z.number().int().min(480).max(1100).optional().default(700),
+  }),
   z.object({ ...base, type: z.literal("steps"), title: str(120), items: z.array(z.object({ title: str(80), desc: str(240) })).max(6) }),
   z.object({
     ...base,
@@ -108,6 +138,8 @@ export const DEFAULT_DEMO_SECTION: Extract<HomeSection, { type: "demo" }> = {
   badge: "Trải nghiệm trực tiếp · Không cần đăng nhập",
   title: "Thử ngay những gì khách hàng và ban tổ chức sẽ thao tác.",
   subtitle: "Bấm thử từng chế độ bên dưới để xem AI tự căn khuôn mặt, tách nền, cá nhân hoá thiệp mời và dựng trọn bộ chiến dịch tự động trong v2.",
+  campaigns: [],
+  embedHeight: 700,
 };
 
 export const DEFAULT_USECASES_SECTION: Extract<HomeSection, { type: "usecases" }> = {

@@ -6,6 +6,7 @@ import { getCampaignById } from "@/lib/campaigns";
 import { getStats, recentNames } from "@/lib/stats";
 import { BarList, HourBars, Stat, TrendChart } from "@/components/charts";
 import { statusBadge } from "@/components/CampaignCard";
+import { PublicReportToggle } from "@/components/PublicReportToggle";
 
 export const metadata = { title: "Thống kê" };
 
@@ -37,6 +38,10 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         ) : (
           <span className="inline-flex h-10 items-center gap-2 rounded-xl border border-line px-3 text-sm text-ink-3" title="Nâng cấp gói để xuất dữ liệu"><Lock className="size-4" /> Xuất CSV</span>
         )}
+      </div>
+
+      <div className="mb-4">
+        <PublicReportToggle campaignId={c.id} slug={c.slug} initialEnabled={Boolean(c.config.publicStats)} showEmbed />
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

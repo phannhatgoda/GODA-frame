@@ -9,6 +9,7 @@ import {
 import { api, Badge, Button, cx, Field, Input, Segmented, Select, Switch, Textarea, useToast } from "../ui";
 import { FramePlacer } from "./FramePlacer";
 import { useFitBox } from "../useFitBox";
+import { PublicReportToggle } from "../PublicReportToggle";
 import { TextEffectsPanel } from "./TextEffects";
 import { TemplateThumb } from "../TemplateThumb";
 import { AiFrameDesigner, type GeneratedFramePayload } from "./AiFrameDesigner";
@@ -1226,6 +1227,8 @@ function ShareTab({ c, setC, setTheme, publicUrl, setStatus }: { c: CampaignPubl
           </div>
         </div>
       </section>
+
+      <PublicReportToggle campaignId={c.id} slug={c.slug} initialEnabled={Boolean(c.config.publicStats)} showEmbed />
 
       <section className="grid gap-3 sm:grid-cols-2">
         <Link href="/dashboard/integrations" className="rounded-2xl border border-line bg-white p-5 shadow-soft transition hover:border-brand/40">

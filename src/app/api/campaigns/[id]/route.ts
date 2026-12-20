@@ -21,6 +21,7 @@ const patch = z.object({
   slug: z.string().trim().min(3, "Link tối thiểu 3 ký tự").max(48).optional(),
   theme: themeSchema.optional(),
   config: configSchema.optional(),
+  publicStats: z.boolean().optional(),
 });
 
 export const GET = handle(async (_req: Request, { params }: Ctx) => {
@@ -56,12 +57,15 @@ export const PATCH = handle(async (req: Request, { params }: Ctx) => {
   if (!user.perms.premiumTemplates && TEMPLATES[theme.template]?.premium && body.theme)
     throw new HttpError(403, "Giao diện này thuộc gói cao cấp");
 
+  const nextConfig = body.config ?? { ...c.config };
+  if (body.publicStats !== undefined) nextConfig.publicStats = body.publicStats;
+
   await run("UPDATE campaigns SET title=?, status=?, slug=?, theme=?, config=?, updated_at=? WHERE id=?", [
     body.title ?? c.title,
     body.status ?? c.status,
     slug,
     JSON.stringify(theme),
-    JSON.stringify(body.config ?? c.config),
+    JSON.stringify(nextConfig),
     Date.now(),
     c.id,
   ]);
