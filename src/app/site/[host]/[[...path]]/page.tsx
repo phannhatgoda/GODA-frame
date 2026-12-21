@@ -20,12 +20,26 @@ async function resolve({ params }: P) {
   const { host, path } = await params;
   const decodedHost = decodeURIComponent(host).toLowerCase();
 
-  // Check Admin-configured shared free domains first
+  // Check Admin-configured shared free domains (and built-in khunghinh.app) first
   const site = await getSite();
-  if (site.sharedDomains.includes(decodedHost)) {
+  const sharedBases = Array.from(new Set(["khunghinh.app", ...(site.sharedDomains || [])]));
+
+  // 1) Exact match on a shared domain: https://<domain>/f/<slug> or https://<domain>/<slug>
+  if (sharedBases.includes(decodedHost)) {
     const slug = path?.[0] === "f" ? path?.[1] : path?.[0];
     if (slug) return { ...(await loadCampaign({ slug })), sharedDomain: true };
     return { sharedRoot: true as const };
+  }
+
+  // 2) Wildcard subdomain match: https://<slug>.khunghinh.app (or https://<slug>.<shared-domain>)
+  for (const base of sharedBases) {
+    if (decodedHost.endsWith("." + base)) {
+      const sub = decodedHost.slice(0, -(base.length + 1));
+      if (sub && sub !== "www" && !sub.includes(".")) {
+        const slug = path?.[0] === "f" ? (path?.[1] || sub) : (path?.[0] || sub);
+        return { ...(await loadCampaign({ slug })), sharedDomain: true };
+      }
+    }
   }
 
   const d = await findVerifiedDomain(decodedHost);

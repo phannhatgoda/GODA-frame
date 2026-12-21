@@ -1133,9 +1133,20 @@ function ShareTab({ c, setC, setTheme, publicUrl, sharedDomains = [], setStatus 
   const [slug, setSlug] = useState(c.slug);
   const [savingSlug, setSavingSlug] = useState(false);
   const [pickedDomain, setPickedDomain] = useState<string>("");
+  const [urlStyle, setUrlStyle] = useState<"path" | "subdomain">("path");
 
   const cleanSharedDomains = sharedDomains.map((d) => d.trim()).filter(Boolean);
-  const activeUrl = pickedDomain ? `https://${pickedDomain}/f/${c.slug}` : publicUrl;
+  const defaultOrigin = publicUrl.replace(/\/f\/[^/]+$/, "");
+  const activeOrigin = pickedDomain
+    ? urlStyle === "subdomain"
+      ? `https://${c.slug}.${pickedDomain}`
+      : `https://${pickedDomain}`
+    : defaultOrigin;
+  const activeUrl = pickedDomain
+    ? urlStyle === "subdomain"
+      ? `https://${c.slug}.${pickedDomain}`
+      : `https://${pickedDomain}/f/${c.slug}`
+    : publicUrl;
 
   useEffect(() => {
     QRCode.toDataURL(activeUrl + "?src=qr", { width: 720, margin: 2, color: { dark: "#0c0a09", light: "#ffffff" } }).then(setQr);
@@ -1184,31 +1195,58 @@ function ShareTab({ c, setC, setTheme, publicUrl, sharedDomains = [], setStatus 
           )}
         </div>
         {cleanSharedDomains.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-medium text-ink-3">Chọn tên miền chia sẻ:</span>
-            <button
-              type="button"
-              onClick={() => setPickedDomain("")}
-              className={cx(
-                "cursor-pointer rounded-full border px-2.5 py-1 text-xs font-medium transition",
-                pickedDomain === "" ? "border-ink bg-ink text-white" : "border-line bg-white text-ink-2 hover:text-ink",
-              )}
-            >
-              Mặc định
-            </button>
-            {cleanSharedDomains.map((d) => (
+          <div className="mt-3 space-y-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-xs font-medium text-ink-3">Chọn tên miền chia sẻ:</span>
               <button
-                key={d}
                 type="button"
-                onClick={() => setPickedDomain(d)}
+                onClick={() => { setPickedDomain(""); setUrlStyle("path"); }}
                 className={cx(
                   "cursor-pointer rounded-full border px-2.5 py-1 text-xs font-medium transition",
-                  pickedDomain === d ? "border-brand bg-brand text-white" : "border-line bg-white text-ink-2 hover:text-ink",
+                  pickedDomain === "" ? "border-ink bg-ink text-white" : "border-line bg-white text-ink-2 hover:text-ink",
                 )}
               >
-                {d}
+                Mặc định
               </button>
-            ))}
+              {cleanSharedDomains.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setPickedDomain(d)}
+                  className={cx(
+                    "cursor-pointer rounded-full border px-2.5 py-1 text-xs font-medium transition",
+                    pickedDomain === d ? "border-brand bg-brand text-white" : "border-line bg-white text-ink-2 hover:text-ink",
+                  )}
+                >
+                  {d}
+                </button>
+              ))}
+            </div>
+            {pickedDomain && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-xs font-medium text-ink-3">Kiểu đường dẫn:</span>
+                <button
+                  type="button"
+                  onClick={() => setUrlStyle("path")}
+                  className={cx(
+                    "cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition",
+                    urlStyle === "path" ? "border-ink bg-ink text-white" : "border-line bg-white text-ink-2 hover:text-ink",
+                  )}
+                >
+                  {pickedDomain}/f/{c.slug}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUrlStyle("subdomain")}
+                  className={cx(
+                    "cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition",
+                    urlStyle === "subdomain" ? "border-brand bg-brand text-white" : "border-line bg-white text-ink-2 hover:text-ink",
+                  )}
+                >
+                  {c.slug}.{pickedDomain}
+                </button>
+              </div>
+            )}
           </div>
         )}
         <div className="mt-3 flex gap-2">
@@ -1239,7 +1277,7 @@ function ShareTab({ c, setC, setTheme, publicUrl, sharedDomains = [], setStatus 
             className="aspect-[1200/630] w-full bg-stone-100 object-contain"
           />
           <div className="bg-stone-50 p-3">
-            <div className="text-[11px] uppercase text-ink-3">{publicUrl.replace(/^https?:\/\//, "").split("/")[0]}</div>
+            <div className="text-[11px] uppercase text-ink-3">{activeUrl.replace(/^https?:\/\//, "").split("/")[0]}</div>
             <div className="line-clamp-1 font-semibold">{c.theme.headline || c.title}</div>
             <div className="line-clamp-2 text-sm text-ink-3">{c.theme.subheadline}</div>
           </div>
@@ -1269,7 +1307,7 @@ function ShareTab({ c, setC, setTheme, publicUrl, sharedDomains = [], setStatus 
         </div>
       </section>
 
-      <PublicReportToggle campaignId={c.id} slug={c.slug} initialEnabled={Boolean(c.config.publicStats)} showEmbed />
+      <PublicReportToggle campaignId={c.id} slug={c.slug} initialEnabled={Boolean(c.config.publicStats)} showEmbed baseUrl={activeOrigin} />
 
       <section className="grid gap-3 sm:grid-cols-2">
         <Link href="/dashboard/integrations" className="rounded-2xl border border-line bg-white p-5 shadow-soft transition hover:border-brand/40">

@@ -8,11 +8,13 @@ export function PublicReportToggle({
   slug,
   initialEnabled,
   showEmbed = false,
+  baseUrl,
 }: {
   campaignId: string;
   slug: string;
   initialEnabled: boolean;
   showEmbed?: boolean;
+  baseUrl?: string;
 }) {
   const toast = useToast();
   const [enabled, setEnabled] = useState(initialEnabled);
@@ -24,7 +26,7 @@ export function PublicReportToggle({
     setOrigin(location.origin);
   }, []);
 
-  const base = origin || "https://frame.goda.media";
+  const base = (baseUrl || origin || "https://frame.goda.media").replace(/\/$/, "");
   const reportUrl = `${base}/r/${slug}`;
   const embedSnippet = `<iframe src="${base}/embed/${slug}?src=embed" width="100%" height="720" style="border:0;border-radius:16px" allow="camera; clipboard-write" loading="lazy"></iframe>`;
 
@@ -86,7 +88,7 @@ export function PublicReportToggle({
             Sao chép
           </button>
           <a
-            href={`/r/${slug}`}
+            href={reportUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex h-8 items-center gap-1 rounded-lg bg-ink px-2.5 text-xs font-medium text-white transition hover:bg-ink-2"
