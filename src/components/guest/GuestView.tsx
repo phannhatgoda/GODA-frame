@@ -1,8 +1,9 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ExternalLink } from "lucide-react";
-import { DEFAULT_DESIGN, FONTS, type CampaignPublic, type FontId, type Theme, type Variant } from "@/lib/types";
+import { DEFAULT_DESIGN, DEFAULT_LANDING, FONTS, type CampaignPublic, type FontId, type Theme, type Variant } from "@/lib/types";
 import { FrameStudio } from "./FrameStudio";
+import { EventInfoCard, LiveActivityToast, LiveCountBadge, QuickShareBar, useCampaignPulse } from "./LandingExtras";
 import { cx } from "../ui";
 import { isDark } from "@/lib/color";
 
@@ -199,12 +200,14 @@ const SURFACES = {
 export function GuestView({ campaign, variants, poweredBy, preview, embed, canCustomCss }: { campaign: CampaignPublic; variants: Variant[]; poweredBy: boolean; preview?: boolean; embed?: boolean; canCustomCss?: boolean }) {
   const t = campaign.theme;
   const ds = { ...DEFAULT_DESIGN, ...t.design };
+  const landing = { ...DEFAULT_LANDING, ...(t.landing || {}) };
   const bgDark = t.bgStyle === "gradient" ? isDark(t.primary) || isDark(t.background) : isDark(t.background);
   const dark = t.template === "glass" || t.template === "neon" || t.template === "studio" ? true : bgDark;
   const base = skinFor(t, campaign.type, dark);
   const skin = { ...base, surface: ds.surface === "auto" ? base.surface : SURFACES[ds.surface](dark) };
   const [active, setActive] = useState(0);
   const v = variants[Math.min(active, variants.length - 1)] ?? variants[0];
+  const pulse = useCampaignPulse(v.id, !embed && (landing.showLiveCount || landing.showLiveToast), preview);
 
   const fontHref = useMemo(() => {
     const ids = new Set<FontId>([t.font, ...variants.flatMap((x) => x.config.texts.map((f) => f.font))]);
@@ -274,13 +277,25 @@ export function GuestView({ campaign, variants, poweredBy, preview, embed, canCu
     </div>
   );
 
+  const accent = t.template === "festive" ? t.secondary : t.primary;
+
   const info = (
-    <div className={cx("space-y-4", center && "text-center [&_img]:mx-auto")}>
+    <div className={cx("space-y-3.5", center && "text-center [&_img]:mx-auto")}>
       {logo("h-11 max-w-[200px]")}
       {eyebrow}
+      {landing.showLiveCount && (
+        <LiveCountBadge
+          totalDownloads={pulse.totalDownloads}
+          totalViews={pulse.totalViews}
+          surface={skin.surface}
+          accent={accent}
+          center={center}
+        />
+      )}
       <h1 className={cx("leading-[1.08]", skin.headline)} style={{ ...hStyle, fontSize: `${36 * ds.headlineScale}px` }}>{t.headline}</h1>
       {ds.showSub && t.subheadline && <p className="text-[15px] leading-relaxed opacity-75" style={onBand ? { color: "#fff" } : undefined}>{t.subheadline}</p>}
       {ds.showHashtag && t.hashtag && <div className="text-sm font-bold" style={{ color: tagColor }}>{t.hashtag}</div>}
+      <EventInfoCard landing={landing} surface={skin.surface} accent={accent} center={center} onBand={onBand} />
     </div>
   );
 
@@ -320,6 +335,18 @@ export function GuestView({ campaign, variants, poweredBy, preview, embed, canCu
 
   const footer = (
     <div className={cx("space-y-3 text-xs", center && "text-center")}>
+      <QuickShareBar
+        slug={v.slug}
+        caption={t.caption}
+        hashtag={t.hashtag}
+        showQuickShare={landing.showQuickShare}
+        showPublicReport={landing.showPublicReport}
+        publicStats={campaign.config.publicStats}
+        surface={skin.surface}
+        center={center}
+        preview={preview}
+        onShare={(ch) => track("share", { channel: ch })}
+      />
       {links}
       {ds.showFooter && t.footerText && <p className="whitespace-pre-line opacity-60">{t.footerText}</p>}
       {powered}
@@ -329,9 +356,29 @@ export function GuestView({ campaign, variants, poweredBy, preview, embed, canCu
   const sheet = (
     <div className="space-y-4">
       {logo("h-10 max-w-[160px]")}
+      {landing.showLiveCount && (
+        <LiveCountBadge
+          totalDownloads={pulse.totalDownloads}
+          totalViews={pulse.totalViews}
+          surface="bg-stone-100 text-stone-800"
+          accent={t.primary}
+        />
+      )}
       <h2 className="text-xl font-bold" style={{ fontFamily: FONTS[t.font].css }}>{t.headline}</h2>
       {t.subheadline && <p className="text-sm text-stone-600">{t.subheadline}</p>}
       {t.hashtag && <p className="text-sm font-bold" style={{ color: t.primary }}>{t.hashtag}</p>}
+      <EventInfoCard landing={landing} surface="bg-stone-100 text-stone-800" accent={t.primary} />
+      <QuickShareBar
+        slug={v.slug}
+        caption={t.caption}
+        hashtag={t.hashtag}
+        showQuickShare={landing.showQuickShare}
+        showPublicReport={landing.showPublicReport}
+        publicStats={campaign.config.publicStats}
+        surface="bg-stone-100 text-stone-800"
+        preview={preview}
+        onShare={(ch) => track("share", { channel: ch })}
+      />
       {t.links.length > 0 && (
         <div className="space-y-2">
           {t.links.map((l, i) => (
@@ -346,7 +393,6 @@ export function GuestView({ campaign, variants, poweredBy, preview, embed, canCu
     </div>
   );
 
-  const accent = t.template === "festive" ? t.secondary : t.primary;
   const tabs =
     variants.length > 1 ? (
       <div className={cx("flex gap-1 rounded-full p-1", skin.surface)} role="tablist">
@@ -383,6 +429,9 @@ export function GuestView({ campaign, variants, poweredBy, preview, embed, canCu
         embed={embed}
         chrome={{ info, mobileHeader, mobileInfo, mobileFooter, footer, sheet, tabs, dark, surface: skin.surface, button: ds.button === "auto" ? "solid" : ds.button }}
       />
+      {!embed && landing.showLiveToast && (
+        <LiveActivityToast recent={pulse.recent} type={v.type} accent={accent} />
+      )}
     </div>
   );
 }

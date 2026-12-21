@@ -19,7 +19,7 @@ import { detectLayoutFromImage } from "@/lib/client/detectLayout";
 import { eraseSlotBackground } from "@/lib/client/cutout";
 import { extractPaletteFromImage } from "@/lib/client/palette";
 import type { LayoutAnalysisResult } from "@/app/api/ai/analyze-layout/route";
-import { COMMUNITY_CATEGORIES, DEFAULT_DESIGN, TEXT_FX_DEFAULT, FONTS, TEMPLATE_PRESETS, TEMPLATES, type BgStyle, type CampaignPublic, type CommunityCategory, type Design, type FontId, type FrameConfig, type TemplateId, type TextField, type Theme } from "@/lib/types";
+import { COMMUNITY_CATEGORIES, DEFAULT_DESIGN, DEFAULT_LANDING, TEXT_FX_DEFAULT, FONTS, TEMPLATE_PRESETS, TEMPLATES, type BgStyle, type CampaignPublic, type CommunityCategory, type Design, type FontId, type FrameConfig, type LandingConfig, type TemplateId, type TextField, type Theme } from "@/lib/types";
 import type { Features } from "@/lib/features";
 
 const SAMPLES = [
@@ -359,7 +359,7 @@ export function CampaignEditor({ initial, perms, appUrl, others = [], sharedDoma
               analyzing={analyzing}
             />
           )}
-          {tab === "theme" && <ThemeTab title={c.title} frameUrl={c.config.frameUrl} theme={c.theme} setTheme={setTheme} perms={perms} others={others} type={c.type} />}
+          {tab === "theme" && <ThemeTab title={c.title} frameUrl={c.config.frameUrl} theme={c.theme} setTheme={setTheme} publicStats={Boolean(c.config.publicStats)} setPublicStats={(v) => setConfig({ publicStats: v })} perms={perms} others={others} type={c.type} />}
           {tab === "share" && <ShareTab c={c} setC={setC} setConfig={setConfig} setTheme={setTheme} publicUrl={publicUrl} sharedDomains={sharedDomains} setStatus={setStatus} />}
         </div>
 
@@ -844,9 +844,11 @@ const COEDITOR_CHIPS = [
   "Đổi sang tông màu trẻ trung, năng động",
 ];
 
-function ThemeTab({ title, frameUrl, theme, setTheme, perms, others, type }: { title: string; frameUrl: string; theme: Theme; setTheme: (p: Partial<Theme>) => void; perms: Features; others: OtherCampaign[]; type: string }) {
+function ThemeTab({ title, frameUrl, theme, setTheme, publicStats, setPublicStats, perms, others, type }: { title: string; frameUrl: string; theme: Theme; setTheme: (p: Partial<Theme>) => void; publicStats: boolean; setPublicStats: (v: boolean) => void; perms: Features; others: OtherCampaign[]; type: string }) {
   const ds = { ...DEFAULT_DESIGN, ...theme.design };
   const setDesign = (p: Partial<Design>) => setTheme({ design: { ...ds, ...p } });
+  const ld = { ...DEFAULT_LANDING, ...(theme.landing || {}) };
+  const setLanding = (p: Partial<LandingConfig>) => setTheme({ landing: { ...ld, ...p } });
   const toast = useToast();
   const [aiInput, setAiInput] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
@@ -1042,6 +1044,71 @@ function ThemeTab({ title, frameUrl, theme, setTheme, perms, others, type }: { t
         </div>
         <Field label="Caption mẫu gợi ý cho khách" hint="Hiện sau khi khách tải ảnh, có nút sao chép. AI caption sẽ dựa trên thông điệp này."><Textarea rows={3} value={theme.caption} onChange={(e) => setTheme({ caption: e.target.value })} maxLength={600} /></Field>
         <Field label="Footer"><Textarea rows={2} value={theme.footerText} onChange={(e) => setTheme({ footerText: e.target.value })} maxLength={300} /></Field>
+      </section>
+
+      <section className="space-y-4 rounded-2xl border border-line bg-white p-5 shadow-soft">
+        <div>
+          <h3 className="font-semibold">Trang Landing sự kiện & Hiệu ứng lan toả</h3>
+          <p className="mt-0.5 text-xs text-ink-3">Biến link chiến dịch (VD: <code className="rounded bg-stone-100 px-1">ten.khunghinh.app</code>) thành trang sự kiện sống động với đồng hồ đếm ngược, thông tin event và thông báo realtime.</p>
+        </div>
+
+        <div className="divide-y divide-line rounded-xl border border-line bg-canvas/50 px-3.5">
+          {[
+            { k: "showLiveCount" as const, t: "Bộ đếm người đã tham gia", d: "Hiện huy hiệu số lượt tạo ảnh trực tiếp" },
+            { k: "showLiveToast" as const, t: "Thông báo realtime người vừa tạo", d: "Hiện thông báo nhỏ góc màn hình (ẩn thông tin nhạy cảm)" },
+            { k: "showQuickShare" as const, t: "Thanh chia sẻ nhanh (Link / Caption / FB)", d: "Giúp khách sao chép caption & chia sẻ trang sự kiện 1 chạm" },
+            { k: "showCountdown" as const, t: "Đồng hồ đếm ngược sự kiện", d: "Đếm ngược Ngày : Giờ : Phút : Giây theo thời gian bên dưới" },
+          ].map((o) => (
+            <div key={o.k} className="flex items-center justify-between gap-3 py-2.5">
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-ink">{o.t}</div>
+                <div className="text-[11px] text-ink-3">{o.d}</div>
+              </div>
+              <Switch checked={Boolean(ld[o.k])} onChange={(v) => setLanding({ [o.k]: v })} />
+            </div>
+          ))}
+          <div className="flex items-center justify-between gap-3 py-2.5">
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-ink">Nút xem báo cáo lan toả công khai</div>
+              <div className="text-[11px] text-ink-3">Gắn nút mở dashboard thống kê (/r/...) ngay trên trang landing</div>
+            </div>
+            <Switch
+              checked={Boolean(ld.showPublicReport && publicStats)}
+              onChange={(v) => {
+                setLanding({ showPublicReport: v });
+                if (v && !publicStats) setPublicStats(true);
+              }}
+            />
+          </div>
+        </div>
+
+        <div className="space-y-3 pt-1">
+          <div className="grid grid-cols-2 gap-2.5">
+            <Field label="Thời gian sự kiện" hint="Dùng cho đếm ngược">
+              <Input type="datetime-local" className="h-9 px-2 text-xs" value={ld.eventDate} onChange={(e) => setLanding({ eventDate: e.target.value })} />
+            </Field>
+            <Field label="Chữ hiển thị thời gian" hint="Tuỳ chọn (VD: 18:30 · 25/12)">
+              <Input className="h-9 text-xs" value={ld.eventDateLabel} onChange={(e) => setLanding({ eventDateLabel: e.target.value })} placeholder="18:30 · Thứ Sáu, 25/12" maxLength={100} />
+            </Field>
+          </div>
+          <Field label="Địa điểm tổ chức">
+            <Input className="h-9 text-sm" value={ld.eventLocation} onChange={(e) => setLanding({ eventLocation: e.target.value })} placeholder="VD: Tầng 8, FPT Tower, Cầu Giấy, Hà Nội" maxLength={160} />
+          </Field>
+          <Field label="Link Google Maps (tuỳ chọn)">
+            <Input className="h-9 font-mono text-xs" value={ld.eventMapUrl} onChange={(e) => setLanding({ eventMapUrl: e.target.value })} placeholder="https://maps.google.com/..." maxLength={500} />
+          </Field>
+          <Field label="Thông tin nổi bật / Lịch trình / Dresscode">
+            <Textarea rows={2} className="text-sm" value={ld.eventNote} onChange={(e) => setLanding({ eventNote: e.target.value })} placeholder="VD: Dresscode: Trắng & Vàng Gold · Check-in nhận quà lúc 18:00" maxLength={500} />
+          </Field>
+          <div className="grid grid-cols-2 gap-2.5">
+            <Field label="Nút hành động chính">
+              <Input className="h-9 text-xs" value={ld.ctaBannerLabel} onChange={(e) => setLanding({ ctaBannerLabel: e.target.value })} placeholder="VD: Đăng ký tham dự" maxLength={50} />
+            </Field>
+            <Field label="Link nút hành động">
+              <Input className="h-9 font-mono text-xs" value={ld.ctaBannerUrl} onChange={(e) => setLanding({ ctaBannerUrl: e.target.value })} placeholder="https://..." maxLength={500} />
+            </Field>
+          </div>
+        </div>
       </section>
 
       <section className="rounded-2xl border border-line bg-white p-5 shadow-soft">

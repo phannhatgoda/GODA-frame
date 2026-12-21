@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { all, one } from "./db";
-import { DEFAULT_DESIGN, TEXT_EFFECTS, TEXT_FX_DEFAULT, defaultConfig, defaultTheme, parseJson, type CampaignPublic, type FrameConfig, type Theme } from "./types";
+import { DEFAULT_DESIGN, DEFAULT_LANDING, TEXT_EFFECTS, TEXT_FX_DEFAULT, defaultConfig, defaultTheme, parseJson, type CampaignPublic, type FrameConfig, type Theme } from "./types";
 
 export interface CampaignRow {
   id: string;
@@ -19,6 +19,7 @@ export interface CampaignRow {
 export function hydrate(row: CampaignRow): CampaignPublic & { owner_id: string; created_at: number; updated_at: number } {
   const theme = parseJson<Theme>(row.theme, defaultTheme(row.type, row.title));
   theme.design = { ...DEFAULT_DESIGN, ...theme.design };
+  theme.landing = { ...DEFAULT_LANDING, ...(theme.landing || {}) };
   theme.companions = Array.isArray(theme.companions) ? theme.companions : [];
   const base = defaultConfig(row.type);
   const cfg = parseJson<FrameConfig>(row.config, base);
@@ -94,6 +95,31 @@ export const themeSchema = z.object({
       customCss: z.string().max(6000).transform(sanitizeCss),
     })
     .default(DEFAULT_DESIGN),
+  landing: z
+    .object({
+      eventDate: z.string().max(40).default(""),
+      eventDateLabel: z.string().max(100).default(""),
+      eventLocation: z.string().max(160).default(""),
+      eventMapUrl: z
+        .string()
+        .max(500)
+        .refine((v) => v === "" || /^https?:\/\//i.test(v), "Link bản đồ phải bắt đầu bằng https://")
+        .default(""),
+      eventNote: z.string().max(500).default(""),
+      ctaBannerLabel: z.string().max(50).default(""),
+      ctaBannerUrl: z
+        .string()
+        .max(500)
+        .refine((v) => v === "" || /^(https?:\/\/|mailto:|tel:)/i.test(v), "Link nút hành động không hợp lệ")
+        .default(""),
+      showCountdown: z.boolean().default(false),
+      showLiveCount: z.boolean().default(true),
+      showLiveToast: z.boolean().default(true),
+      showPublicReport: z.boolean().default(false),
+      showQuickShare: z.boolean().default(true),
+    })
+    .optional()
+    .default(DEFAULT_LANDING),
   shareImage: z.enum(["auto", "frame", "cover", "custom"]).default("auto"),
   shareImageUrl: url.default(""),
   tabLabel: z.string().max(30).default(""),

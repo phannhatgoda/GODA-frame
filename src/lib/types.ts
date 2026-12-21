@@ -57,6 +57,37 @@ export const DEFAULT_DESIGN: Design = {
   showLogo: true, showSub: true, showHashtag: true, showLinks: true, showFooter: true, customCss: "",
 };
 
+/** Event Micro-Landing & Viral Social Proof settings for the campaign page. */
+export interface LandingConfig {
+  eventDate: string; // ISO datetime-local for countdown, e.g. "2026-12-25T18:30"
+  eventDateLabel: string; // Custom display time text, e.g. "18:30 · Thứ Sáu, 25/12/2026"
+  eventLocation: string;
+  eventMapUrl: string;
+  eventNote: string; // Short highlights / agenda / dresscode
+  ctaBannerLabel: string; // Optional primary action button, e.g. "Đăng ký tham dự"
+  ctaBannerUrl: string;
+  showCountdown: boolean;
+  showLiveCount: boolean;
+  showLiveToast: boolean;
+  showPublicReport: boolean;
+  showQuickShare: boolean;
+}
+
+export const DEFAULT_LANDING: LandingConfig = {
+  eventDate: "",
+  eventDateLabel: "",
+  eventLocation: "",
+  eventMapUrl: "",
+  eventNote: "",
+  ctaBannerLabel: "",
+  ctaBannerUrl: "",
+  showCountdown: false,
+  showLiveCount: true,
+  showLiveToast: true,
+  showPublicReport: false,
+  showQuickShare: true,
+};
+
 /** Another campaign shown as a tab on the same page (e.g. invitation + avatar frame). */
 export interface Companion { campaignId: string; label: string }
 
@@ -82,6 +113,7 @@ export interface Theme {
   caption: string;
   showPoweredBy: boolean;
   design: Design;
+  landing?: LandingConfig;
   /** link preview image: auto = composed from frame + headline; frame = the raw frame; cover; custom upload */
   shareImage: "auto" | "frame" | "cover" | "custom";
   shareImageUrl: string;
@@ -204,6 +236,7 @@ export function defaultTheme(type: "avatar" | "invitation", title: string): Them
     caption: "",
     showPoweredBy: true,
     design: { ...DEFAULT_DESIGN },
+    landing: { ...DEFAULT_LANDING },
     shareImage: "auto",
     shareImageUrl: "",
     tabLabel: "",
