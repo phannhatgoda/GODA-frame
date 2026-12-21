@@ -20,8 +20,34 @@ import { extractCampaignSlug, type DemoCampaignItem } from "@/lib/siteTypes";
 type DemoTab = "avatar" | "invitation" | "ai";
 
 const AVATAR_FRAMES = [
-  { id: "ring", label: "Vòng tròn sự kiện", src: "/samples/avatar-ring.svg" },
-  { id: "badge", label: "Băng rôn chiến dịch", src: "/samples/avatar-badge.svg" },
+  { id: "gala", label: "Gala YEP", src: "/samples/starters/gala-yep.png" },
+  { id: "tet", label: "Tết 2026", src: "/samples/starters/tet-2026.png" },
+  { id: "tech", label: "Hội nghị AI", src: "/samples/starters/tech-ai.png" },
+  { id: "gold", label: "Vinh danh Gold", src: "/samples/starters/frame-vinh-danh-gold.png" },
+] as const;
+
+const INVITATION_CARDS = [
+  {
+    id: "gala",
+    label: "Gala VIP",
+    src: "/samples/starters/invitation-gala.png",
+    dark: true,
+    posClass: "top-[55%]",
+  },
+  {
+    id: "tet",
+    label: "Tiệc Xuân 2027",
+    src: "/samples/starters/inv-tet-2027.png",
+    dark: true,
+    posClass: "top-[54%]",
+  },
+  {
+    id: "glass",
+    label: "Hội nghị Glass",
+    src: "/samples/starters/inv-hoi-nghi-glass.png",
+    dark: false,
+    posClass: "top-[54%]",
+  },
 ] as const;
 
 const BG_MODES = [
@@ -38,24 +64,17 @@ const FILTERS = [
 ] as const;
 
 const TEXT_STYLES = [
-  { id: "classic", label: "Cổ điển", style: { color: "#2A1A10" } as React.CSSProperties },
-  { id: "lift", label: "Nổi khối", style: { color: "#1C1917", textShadow: "0 4px 12px rgba(0,0,0,0.22)" } as React.CSSProperties },
-  {
-    id: "gold",
-    label: "Vàng kim",
-    style: {
-      background: "linear-gradient(135deg, #92400E 0%, #D97706 48%, #78350F 100%)",
-      WebkitBackgroundClip: "text",
-      color: "transparent",
-    } as React.CSSProperties,
-  },
-  { id: "outline", label: "Viền sắc nét", style: { color: "#FFFDF9", WebkitTextStroke: "1.2px #78350F" } as React.CSSProperties },
+  { id: "gold", label: "Vàng kim", darkStyle: { color: "#FDE68A", textShadow: "0 2px 10px rgba(0,0,0,0.45)" } as React.CSSProperties, lightStyle: { background: "linear-gradient(135deg, #92400E 0%, #D97706 48%, #78350F 100%)", WebkitBackgroundClip: "text", color: "transparent" } as React.CSSProperties },
+  { id: "classic", label: "Sang trọng", darkStyle: { color: "#FFFDF9", textShadow: "0 2px 12px rgba(0,0,0,0.5)" } as React.CSSProperties, lightStyle: { color: "#1C1917" } as React.CSSProperties },
+  { id: "lift", label: "Nổi khối", darkStyle: { color: "#FFFFFF", textShadow: "0 4px 16px rgba(0,0,0,0.65)" } as React.CSSProperties, lightStyle: { color: "#111827", textShadow: "0 4px 12px rgba(0,0,0,0.2)" } as React.CSSProperties },
+  { id: "outline", label: "Viền sắc nét", darkStyle: { color: "#FFFDF9", WebkitTextStroke: "0.9px #B45309" } as React.CSSProperties, lightStyle: { color: "#FFFDF9", WebkitTextStroke: "1.1px #1E293B" } as React.CSSProperties },
 ] as const;
 
 const AI_SCENARIOS = [
   {
     id: "yep",
     label: "Year End Party 2026",
+    artwork: "/samples/starters/gala-yep.png",
     prompt: "Tạo chiến dịch Year End Party 2026 chủ đề Bứt Phá, phong cách lễ hội đỏ vàng sang trọng cho 400 nhân viên.",
     template: "Lễ hội (Festive)",
     palette: ["#C8102E", "#F5C542", "#7F0A1C", "#FFF6E0"],
@@ -72,6 +91,7 @@ const AI_SCENARIOS = [
   {
     id: "kickoff",
     label: "Kick-off Q1 Công nghệ",
+    artwork: "/samples/starters/frame-kickoff-blue.png",
     prompt: "Chiến dịch Kick-off Q1 công ty công nghệ, tông xanh dương hiện đại, năng động cho đội ngũ 200 kỹ sư.",
     template: "Bold",
     palette: ["#2346FF", "#93C5FD", "#F3F6FF", "#0B1233"],
@@ -88,6 +108,7 @@ const AI_SCENARIOS = [
   {
     id: "gala",
     label: "Thiệp mời Gala VIP",
+    artwork: "/samples/starters/invitation-gala.png",
     prompt: "Thiệp mời cá nhân hoá cho Gala Tri Ân khách hàng VIP, nền tối sang trọng, khách tự nhập tên.",
     template: "Studio",
     palette: ["#D97706", "#FDE68A", "#111110", "#FAFAF9"],
@@ -133,9 +154,11 @@ export function InteractiveDemo({
   const fileRef = useRef<HTMLInputElement>(null);
 
   // Invitation demo state
+  const [invIdx, setInvIdx] = useState(0);
   const [guestName, setGuestName] = useState("Nguyễn Minh Anh");
   const [guestRole, setGuestRole] = useState("Trưởng phòng Truyền thông");
-  const [textStyleIdx, setTextStyleIdx] = useState(2);
+  const [textStyleIdx, setTextStyleIdx] = useState(0);
+  const activeInv = INVITATION_CARDS[invIdx];
 
   // AI Architect demo state
   const [aiIdx, setAiIdx] = useState(0);
@@ -375,7 +398,7 @@ export function InteractiveDemo({
                   </div>
 
                   <div>
-                    <div className="mb-2 text-xs font-medium text-ink-3">1. Chọn kiểu khung mẫu</div>
+                    <div className="mb-2 text-xs font-medium text-ink-3">1. Chọn mẫu khung thiết kế thật</div>
                     <div className="grid grid-cols-2 gap-2">
                       {AVATAR_FRAMES.map((f, i) => (
                         <button
@@ -383,11 +406,13 @@ export function InteractiveDemo({
                           type="button"
                           onClick={() => setFrameIdx(i)}
                           className={cx(
-                            "cursor-pointer rounded-xl border px-3 py-2.5 text-left text-xs font-medium transition",
-                            frameIdx === i ? "border-brand bg-brand-50/50 text-ink" : "border-line bg-canvas text-ink-2 hover:bg-white",
+                            "flex cursor-pointer items-center gap-2.5 rounded-xl border p-2 text-left text-xs font-medium transition",
+                            frameIdx === i ? "border-brand bg-brand-50/50 text-ink shadow-xs" : "border-line bg-canvas text-ink-2 hover:bg-white",
                           )}
                         >
-                          {f.label}
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={f.src} alt="" className="size-8 shrink-0 rounded-lg border border-black/10 bg-white object-contain" />
+                          <span className="truncate">{f.label}</span>
                         </button>
                       ))}
                     </div>
@@ -460,17 +485,30 @@ export function InteractiveDemo({
           {tab === "invitation" && (
             <div className="grid lg:grid-cols-[1.05fr_0.95fr]">
               <div className="relative flex items-center justify-center border-b border-line bg-surface-2 p-8 sm:p-10 lg:border-b-0 lg:border-r">
-                <div className="relative aspect-[4/5] w-full max-w-[300px] overflow-hidden rounded-[22px] border border-line bg-[#FBF7F0] shadow-lift">
+                <div className="relative aspect-[3/4] w-full max-w-[300px] overflow-hidden rounded-[22px] border border-line bg-stone-900 shadow-lift">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/samples/invitation-classic.svg" alt="Thiệp mời mẫu" className="size-full object-cover" />
-                  <div className="pointer-events-none absolute inset-x-6 bottom-[18%] text-center">
+                  <img src={activeInv.src} alt={activeInv.label} className="size-full object-cover" />
+                  <div className={cx("pointer-events-none absolute inset-x-5 text-center", activeInv.posClass)}>
                     <div
-                      className="truncate text-[22px] font-bold tracking-tight transition-all"
-                      style={TEXT_STYLES[textStyleIdx].style}
+                      className={cx(
+                        "text-[9.5px] font-semibold uppercase tracking-[0.2em]",
+                        activeInv.dark ? "text-amber-200/80" : "text-slate-600",
+                      )}
+                    >
+                      Trân trọng kính mời
+                    </div>
+                    <div
+                      className="mt-1 truncate font-serif text-[21px] font-bold tracking-tight transition-all"
+                      style={activeInv.dark ? TEXT_STYLES[textStyleIdx].darkStyle : TEXT_STYLES[textStyleIdx].lightStyle}
                     >
                       {guestName || "Tên khách mời"}
                     </div>
-                    <div className="mt-1 truncate text-xs font-medium text-amber-900/75">
+                    <div
+                      className={cx(
+                        "mt-1 truncate text-xs font-medium",
+                        activeInv.dark ? "text-amber-100/80" : "text-slate-600",
+                      )}
+                    >
                       {guestRole || "Chức danh / Đơn vị"}
                     </div>
                   </div>
@@ -487,6 +525,27 @@ export function InteractiveDemo({
                     <p className="mt-1.5 text-sm leading-relaxed text-ink-2">
                       Không cần bộ phận thiết kế xuất hàng trăm file riêng lẻ. Hỗ trợ hiệu ứng chữ kiểu Canva (đổ bóng, nổi khối, viền, gradient, 3D).
                     </p>
+                  </div>
+
+                  <div>
+                    <div className="mb-2 text-xs font-medium text-ink-3">Chọn mẫu thiệp</div>
+                    <div className="grid grid-cols-3 gap-2">
+                      {INVITATION_CARDS.map((card, i) => (
+                        <button
+                          key={card.id}
+                          type="button"
+                          onClick={() => setInvIdx(i)}
+                          className={cx(
+                            "flex cursor-pointer items-center gap-2 rounded-xl border p-1.5 text-left text-[11.5px] font-medium transition",
+                            invIdx === i ? "border-brand bg-brand-50/50 text-ink shadow-xs" : "border-line bg-canvas text-ink-2 hover:bg-white",
+                          )}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={card.src} alt="" className="h-8 w-6 shrink-0 rounded object-cover" />
+                          <span className="truncate">{card.label}</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
                   <div className="space-y-3">
@@ -615,10 +674,18 @@ export function InteractiveDemo({
                     </div>
                   </div>
 
-                  <h4 className="mt-5 text-2xl font-bold leading-tight tracking-tight">{aiScene.headline}</h4>
-                  <p className="mt-2.5 text-sm leading-relaxed opacity-80">{aiScene.subheadline}</p>
-                  <div className="mt-3 text-xs font-semibold" style={{ color: aiScene.id === "kickoff" ? aiScene.palette[0] : aiScene.palette[1] }}>
-                    {aiScene.hashtag}
+                  <div className="mt-5 flex items-start gap-4">
+                    <div className="min-w-0 flex-1">
+                      <h4 className="text-2xl font-bold leading-tight tracking-tight">{aiScene.headline}</h4>
+                      <p className="mt-2.5 text-sm leading-relaxed opacity-80">{aiScene.subheadline}</p>
+                      <div className="mt-3 text-xs font-semibold" style={{ color: aiScene.id === "kickoff" ? aiScene.palette[0] : aiScene.palette[1] }}>
+                        {aiScene.hashtag}
+                      </div>
+                    </div>
+                    <div className="hidden size-24 shrink-0 overflow-hidden rounded-2xl border border-white/25 bg-white/90 p-1 shadow-md sm:block">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={aiScene.artwork} alt="" className="size-full rounded-xl object-cover" />
+                    </div>
                   </div>
 
                   <div className="mt-6 flex items-center justify-between gap-3 rounded-xl bg-black/10 p-3 backdrop-blur-sm">

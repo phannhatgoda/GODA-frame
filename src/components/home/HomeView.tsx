@@ -5,6 +5,7 @@ import {
   ArrowRight, BarChart3, Camera, Code2, ExternalLink, Globe, Heart, Link2, Menu, Palette, ScanFace, ShieldCheck, Sparkles, Users, Wand2, X, Zap,
 } from "lucide-react";
 import { cx, Logo } from "@/components/ui";
+import { HeroShowcase } from "./HeroShowcase";
 import { InteractiveDemo } from "./InteractiveDemo";
 import { UseCasesSection } from "./UseCasesSection";
 import { PricingSection } from "./PricingSection";
@@ -300,55 +301,15 @@ export function HomeView({
                         </div>
                       </div>
 
-                      <div className="relative mx-auto w-full max-w-[430px] animate-pop">
+                      <div className="relative mx-auto w-full max-w-[440px]">
                         {s.image || (portal && campaigns[0]) ? (
-                          <div className="relative rounded-[28px] border border-line bg-white p-3 shadow-lift">
+                          <div className="relative rounded-[28px] border border-line bg-white p-3 shadow-lift animate-pop">
                             <ViewfinderCorners className="border-ink/20" />
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={s.image || campaigns[0].image} alt="" className="w-full rounded-[20px] bg-surface-2 object-cover" />
                           </div>
                         ) : (
-                          <div className="relative rounded-[28px] border border-line bg-white p-4 shadow-lift">
-                            <div className="flex items-center justify-between gap-2 pb-3.5">
-                              <div className="flex items-center gap-2 rounded-full border border-line bg-canvas px-3 py-1 text-[11.5px] font-medium text-ink-2">
-                                <span className="size-1.5 rounded-full bg-ok" />
-                                <span>frame.congty.vn/year-end-2026</span>
-                              </div>
-                              <span className="grid size-7 place-items-center rounded-full border border-line bg-canvas text-ink-3">
-                                <Link2 className="size-3.5" />
-                              </span>
-                            </div>
-
-                            <div className="relative overflow-hidden rounded-[20px] border border-line-subtle bg-surface-2 p-6">
-                              <ViewfinderCorners className="border-ink/25" />
-                              <div className="relative mx-auto aspect-square w-[84%] overflow-hidden rounded-full bg-gradient-to-b from-stone-200 to-stone-300 shadow-[inset_0_2px_10px_rgb(17_17_16/.08)]">
-                                <div className="absolute inset-x-[21%] bottom-0 top-[46%] rounded-t-[48%] bg-gradient-to-b from-stone-400/90 to-stone-500" />
-                                <div className="absolute left-1/2 top-[17%] size-[32%] -translate-x-1/2 rounded-full bg-gradient-to-b from-stone-300 to-stone-400" />
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src="/samples/avatar-ring.svg" alt="Frame mẫu" className="absolute inset-0 size-full" />
-                              </div>
-                              <div className="mt-4 flex items-center justify-center gap-1.5 text-[11px] font-medium text-ink-3">
-                                <ScanFace className="size-3.5 text-brand" />
-                                <span>Tự động căn khuôn mặt 1:1</span>
-                              </div>
-                            </div>
-
-                            <div className="mt-3.5 grid grid-cols-3 gap-2 text-center text-[11.5px] font-medium text-ink-2">
-                              {[
-                                { icon: ScanFace, label: "Căn mặt AI" },
-                                { icon: Wand2, label: "Tách nền" },
-                                { icon: Sparkles, label: "Hiệu ứng chữ" },
-                              ].map((x) => (
-                                <span key={x.label} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-canvas px-2 py-2">
-                                  <x.icon className="size-3.5 text-ink-3" />
-                                  {x.label}
-                                </span>
-                              ))}
-                            </div>
-                            <div className="mt-3 flex h-11 items-center justify-center rounded-xl bg-ink text-sm font-medium text-white">
-                              Tải ảnh & chia sẻ
-                            </div>
-                          </div>
+                          <HeroShowcase brandDomain="khunghinh.app" />
                         )}
                       </div>
                     </div>
@@ -369,16 +330,35 @@ export function HomeView({
                 embedHeight={s.embedHeight}
               />,
             );
-          case "steps":
+          case "steps": {
+            const STEP_THUMBS = [
+              "/samples/starters/gala-yep.png",
+              "/samples/starters/tech-ai.png",
+              "/samples/starters/invitation-gala.png",
+            ];
             return wrap(
               s,
               <div id={s.id === "how" ? "how" : undefined} className="mx-auto max-w-6xl px-5 py-16 sm:px-6 lg:py-20">
                 {s.title && <h2 className="mb-10 max-w-xl text-2xl font-bold tracking-[-0.025em] sm:text-3xl">{s.title}</h2>}
-                <div className={cx("grid gap-10", s.items.length >= 3 ? "md:grid-cols-3" : "md:grid-cols-2")}>
+                <div className={cx("grid gap-8", s.items.length >= 3 ? "md:grid-cols-3" : "md:grid-cols-2")}>
                   {s.items.map((it, i) => (
-                    <div key={i} className="border-t border-line pt-6">
-                      <div className="text-xs font-semibold tabular-nums text-brand">{String(i + 1).padStart(2, "0")}</div>
-                      <h3 className="mt-3 text-lg font-semibold tracking-[-0.015em] text-ink">{it.title}</h3>
+                    <div key={i} className="flex flex-col border-t border-line pt-6">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="inline-flex items-center gap-2 text-xs font-semibold tabular-nums text-brand">
+                          <span className="grid size-6 place-items-center rounded-full bg-brand-50 text-[11px] text-brand">
+                            {String(i + 1).padStart(2, "0")}
+                          </span>
+                          Bước {i + 1}
+                        </span>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={STEP_THUMBS[i % STEP_THUMBS.length]}
+                          alt=""
+                          className="size-11 rounded-xl border border-line bg-surface-2 object-cover shadow-xs"
+                          loading="lazy"
+                        />
+                      </div>
+                      <h3 className="mt-4 text-lg font-semibold tracking-[-0.015em] text-ink">{it.title}</h3>
                       <p className="mt-2 max-w-[34ch] text-[14.5px] leading-relaxed text-ink-2">{it.desc}</p>
                     </div>
                   ))}
@@ -386,6 +366,7 @@ export function HomeView({
               </div>,
               "border-y border-line bg-white",
             );
+          }
           case "usecases":
             return wrap(
               s,
@@ -451,19 +432,35 @@ export function HomeView({
                 <div className="relative overflow-hidden rounded-[28px] bg-ink px-8 py-14 text-white sm:px-14 sm:py-16">
                   <div aria-hidden className="studio-grid-dark pointer-events-none absolute inset-0 opacity-70" />
                   <ViewfinderCorners className="border-white/25" />
-                  <div className="relative flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-end">
+                  <div className="relative flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
                     <div className="max-w-xl">
                       <h2 className="text-2xl font-bold leading-[1.15] tracking-[-0.025em] sm:text-4xl">{s.title}</h2>
                       {s.desc && <p className="mt-3.5 text-[15.5px] leading-relaxed text-white/65">{s.desc}</p>}
+                      {s.button && (
+                        <Link
+                          href={href(true)}
+                          className="mt-7 inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-white px-6 text-[15px] font-medium text-ink transition hover:bg-surface-2 active:scale-[.985]"
+                        >
+                          {s.button} <ArrowRight className="size-4" />
+                        </Link>
+                      )}
                     </div>
-                    {s.button && (
-                      <Link
-                        href={href(true)}
-                        className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-white px-6 text-[15px] font-medium text-ink transition hover:bg-surface-2 active:scale-[.985]"
-                      >
-                        {s.button} <ArrowRight className="size-4" />
-                      </Link>
-                    )}
+
+                    {/* Fanned real artwork collage on desktop */}
+                    <div aria-hidden className="hidden shrink-0 items-center lg:flex">
+                      <div className="-mr-5 w-28 -rotate-[8deg] overflow-hidden rounded-2xl border border-white/20 bg-white/10 p-1 shadow-xl backdrop-blur">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src="/samples/starters/tet-2026.png" alt="" className="aspect-square w-full rounded-xl bg-white object-contain" loading="lazy" />
+                      </div>
+                      <div className="relative z-10 w-32 overflow-hidden rounded-2xl border border-white/30 bg-white/15 p-1 shadow-2xl backdrop-blur">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src="/samples/starters/gala-yep.png" alt="" className="aspect-square w-full rounded-xl bg-white object-contain" loading="lazy" />
+                      </div>
+                      <div className="-ml-5 w-24 rotate-[9deg] overflow-hidden rounded-2xl border border-white/20 bg-white/10 p-1 shadow-xl backdrop-blur">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src="/samples/starters/invitation-gala.png" alt="" className="aspect-[3/4] w-full rounded-xl object-cover" loading="lazy" />
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>,
