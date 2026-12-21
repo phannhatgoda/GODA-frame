@@ -8,6 +8,7 @@ import { api, Button, cx, Field, Input, Logo, Segmented, Select, Switch, Textare
 import { extractCampaignSlug, FEATURE_ICONS, newSection, SECTION_LABEL, type HomeSection, type LoginSettings, type NavLinkItem, type SectionType, type SiteScope, type SiteSettings } from "@/lib/siteTypes";
 import { ICONS } from "../home/HomeView";
 import { useFitBox } from "../useFitBox";
+import { SharedDomainsCard } from "./SharedDomainsCard";
 
 type Tab = "brand" | "home" | "login" | "seo";
 
@@ -256,36 +257,20 @@ export function SiteEditor({ initial, defaults, scope, endpoint, previewSrc, ogP
                 />
               </section>
               {scope === "platform" && (
-                <section className="space-y-3 rounded-2xl border border-line bg-white p-5 shadow-soft">
-                  <div>
-                    <h3 className="text-sm font-semibold text-ink">Tên miền dùng chung cho người dùng miễn phí</h3>
-                    <p className="mt-0.5 text-xs text-ink-3">
-                      Thêm các tên miền đẹp bạn đã trỏ về hệ thống (VD: <code className="rounded bg-stone-100 px-1">khung.vn</code>, <code className="rounded bg-stone-100 px-1">anhdep.vn</code>). Người dùng miễn phí sẽ được chọn các tên miền này thay cho tên miền mặc định khi chia sẻ link & QR chiến dịch.
-                    </p>
-                  </div>
-                  <ItemList
-                    items={(site.sharedDomains || []).map((d) => ({ domain: d }))}
-                    max={20}
-                    set={(list) =>
-                      setSite((s) => ({
-                        ...s,
-                        sharedDomains: list.map((x) =>
-                          x.domain.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, ""),
-                        ),
-                      }))
-                    }
-                    make={() => ({ domain: "" })}
-                    render={(it, u) => (
-                      <Input
-                        className="h-9 font-mono text-xs"
-                        value={it.domain}
-                        onChange={(e) => u({ domain: e.target.value })}
-                        placeholder="VD: khung.vn hoặc frame.sukien.vn"
-                        maxLength={120}
-                      />
-                    )}
-                  />
-                </section>
+                <SharedDomainsCard
+                  domains={site.sharedDomains || []}
+                  onSync={(next) => {
+                    setSite((s) => ({ ...s, sharedDomains: next }));
+                    setSaved((prev) => {
+                      try {
+                        const parsed = JSON.parse(prev) as SiteSettings;
+                        return JSON.stringify({ ...parsed, sharedDomains: next });
+                      } catch {
+                        return prev;
+                      }
+                    });
+                  }}
+                />
               )}
             </div>
           )}

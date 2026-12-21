@@ -1,0 +1,225 @@
+"use client";
+import { useState } from "react";
+import { CheckCircle2, Copy, ExternalLink, Globe, Plus, RefreshCw, Trash2, XCircle } from "lucide-react";
+import { api, Badge, Button, Input, useToast } from "../ui";
+
+interface DnsCheckResult {
+  domain: string;
+  dns: { routeOk: boolean; found: { a: string[]; cname: string[] } };
+  vercel: { ok: boolean; message?: string };
+  platform: { verified: boolean; challenges: { type: string; domain: string; value: string }[] } | null;
+  automation: boolean;
+  target: string;
+  apexA: string;
+}
+
+function dnsRecordFor(host: string, target = "cname.vercel-dns.com", apexA = "76.76.21.21") {
+  const labels = host.split(".");
+  const zoneLen =
+    /^(com|net|org|edu|gov|ac|info|biz|name|pro|health|int)$/.test(labels[labels.length - 2] || "") &&
+    (labels[labels.length - 1] || "").length === 2
+      ? 3
+      : 2;
+  const isSub = labels.length > zoneLen;
+  const rel = labels.slice(0, labels.length - zoneLen).join(".");
+  return isSub
+    ? { type: "CNAME", name: rel, value: target }
+    : { type: "A", name: "@", value: apexA };
+}
+
+export function SharedDomainsCard({
+  domains,
+  onSync,
+}: {
+  domains: string[];
+  onSync: (next: string[]) => void;
+}) {
+  const toast = useToast();
+  const [input, setInput] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [checking, setChecking] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [checks, setChecks] = useState<Record<string, DnsCheckResult>>({});
+
+  async function handleAdd(e?: React.FormEvent) {
+    e?.preventDefault();
+    const raw = input.trim();
+    if (!raw) return;
+    setAdding(true);
+    try {
+      const res = await api<DnsCheckResult & { domains: string[] }>("/api/admin/shared-domains", {
+        method: "POST",
+        json: { domain: raw },
+      });
+      setInput("");
+      onSync(res.domains);
+      setChecks((prev) => ({ ...prev, [res.domain]: res }));
+      if (res.dns.routeOk) {
+        toast(`Đã thêm ${res.domain} — DNS đã trỏ chính xác!`);
+      } else {
+        toast(`Đã lưu ${res.domain} — hãy trỏ DNS theo bảng hướng dẫn bên dưới`);
+      }
+    } catch (err) {
+      toast((err as Error).message, "bad");
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  async function handleCheck(domain: string) {
+    setChecking(domain);
+    try {
+      const res = await api<DnsCheckResult>("/api/admin/shared-domains", {
+        method: "PATCH",
+        json: { domain },
+      });
+      setChecks((prev) => ({ ...prev, [domain]: res }));
+      if (res.dns.routeOk) {
+        toast(`🎉 ${domain} đã trỏ DNS thành công!`);
+      } else {
+        toast(`Chưa thấy bản ghi DNS cho ${domain} — hãy kiểm tra lại cấu hình DNS`, "bad");
+      }
+    } catch (err) {
+      toast((err as Error).message, "bad");
+    } finally {
+      setChecking(null);
+    }
+  }
+
+  async function handleRemove(domain: string) {
+    if (!confirm(`Xoá tên miền dùng chung "${domain}" khỏi hệ thống?`)) return;
+    setRemoving(domain);
+    try {
+      const res = await api<{ domains: string[] }>("/api/admin/shared-domains", {
+        method: "DELETE",
+        json: { domain },
+      });
+      onSync(res.domains);
+      toast(`Đã xoá ${domain}`);
+    } catch (err) {
+      toast((err as Error).message, "bad");
+    } finally {
+      setRemoving(null);
+    }
+  }
+
+  const copy = async (text: string) => {
+    await navigator.clipboard.writeText(text);
+    toast("Đã sao chép");
+  };
+
+  return (
+    <section className="space-y-3 rounded-2xl border border-line bg-white p-5 shadow-soft">
+      <div>
+        <h3 className="text-sm font-semibold text-ink">Tên miền dùng chung cho người dùng miễn phí</h3>
+        <p className="mt-0.5 text-xs text-ink-3">
+          Thêm tên miền đẹp bạn đã mua (VD: <code className="rounded bg-stone-100 px-1">ftel.club</code>,{" "}
+          <code className="rounded bg-stone-100 px-1">khung.vn</code>). Lưu ngay lập tức — người dùng miễn phí sẽ
+          được chọn dùng trong tab <b>Chia sẻ</b> của mỗi chiến dịch.
+        </p>
+      </div>
+
+      <form onSubmit={handleAdd} className="flex gap-2">
+        <Input
+          className="h-10 flex-1 font-mono text-xs"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Nhập tên miền, VD: ftel.club"
+          maxLength={120}
+        />
+        <Button type="submit" size="sm" className="h-10 shrink-0 px-4" loading={adding} disabled={!input.trim()}>
+          <Plus className="size-4" /> Thêm & lưu
+        </Button>
+      </form>
+
+      {domains.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-line bg-stone-50/60 px-4 py-3 text-xs text-ink-3">
+          Chưa có tên miền dùng chung nào. Nhập tên miền ở ô trên rồi bấm <b>Thêm & lưu</b>.
+        </div>
+      ) : (
+        <div className="space-y-2.5">
+          {domains.map((d) => {
+            const st = checks[d];
+            const rec = dnsRecordFor(d, st?.target, st?.apexA);
+            return (
+              <div key={d} className="rounded-xl border border-line bg-stone-50/70 p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Globe className="size-4 shrink-0 text-ink-3" />
+                  <a
+                    href={`https://${d}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-1 font-mono text-xs font-semibold text-ink hover:underline"
+                  >
+                    {d}
+                    <ExternalLink className="size-3 opacity-50" />
+                  </a>
+                  {st &&
+                    (st.dns.routeOk ? (
+                      <Badge tone="ok">● DNS OK</Badge>
+                    ) : (
+                      <Badge tone="warn">Chờ trỏ DNS</Badge>
+                    ))}
+                  <div className="ml-auto flex items-center gap-1.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      className="h-7 px-2.5 text-xs"
+                      loading={checking === d}
+                      onClick={() => handleCheck(d)}
+                    >
+                      <RefreshCw className="size-3" /> Kiểm tra DNS
+                    </Button>
+                    <button
+                      type="button"
+                      disabled={removing === d}
+                      onClick={() => handleRemove(d)}
+                      className="rounded-lg p-1.5 text-ink-3 transition hover:bg-red-50 hover:text-bad disabled:opacity-40"
+                      title="Xoá tên miền"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mt-2 rounded-lg border border-line bg-white px-2.5 py-2 text-[11px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-ink-3">
+                      Trỏ bản ghi <b className="text-ink">{rec.type}</b> · Host:{" "}
+                      <code className="rounded bg-stone-100 px-1 text-ink">{rec.name}</code> →{" "}
+                      <code className="rounded bg-stone-100 px-1 font-semibold text-ink">{rec.value}</code>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => copy(rec.value)}
+                      className="inline-flex items-center gap-1 font-medium text-brand hover:underline"
+                    >
+                      <Copy className="size-3" /> Chép giá trị
+                    </button>
+                  </div>
+                  {st && (
+                    <div className="mt-1.5 flex items-center gap-1.5 text-[11px]">
+                      {st.dns.routeOk ? (
+                        <CheckCircle2 className="size-3.5 shrink-0 text-ok" />
+                      ) : (
+                        <XCircle className="size-3.5 shrink-0 text-amber-600" />
+                      )}
+                      <span className="text-ink-2">
+                        {st.dns.routeOk
+                          ? st.vercel.ok
+                            ? "DNS đã trỏ đúng & đã gắn vào Vercel."
+                            : "DNS đã trỏ đúng. Nhớ thêm tên miền này trong Vercel → Project Settings → Domains để cấp HTTPS."
+                          : "Chưa nhận thấy bản ghi DNS. Sau khi trỏ, đợi 5–15 phút rồi bấm Kiểm tra DNS."}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}

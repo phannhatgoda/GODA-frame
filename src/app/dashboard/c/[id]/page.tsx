@@ -15,7 +15,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const { owner_id: _o, created_at: _c, updated_at: _u, ...pub } = c;
   const [others, site] = await Promise.all([
     all<{ id: string; title: string; type: string; status: string }>("SELECT id, title, type, status FROM campaigns WHERE owner_id = ? AND id <> ? AND status <> 'deleted' ORDER BY updated_at DESC", [c.owner_id, c.id]),
-    getSite(),
+    getSite(true),
   ]);
   return <CampaignEditor initial={pub} perms={u.perms} appUrl={await appUrl()} others={others} sharedDomains={site.sharedDomains} />;
 }

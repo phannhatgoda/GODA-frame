@@ -7,19 +7,43 @@ import { api, Badge, Button, Input, Select, useToast } from "../ui";
 type D = { id: string; hostname: string; campaign_id: string | null; verify_token: string; verified_at: number | null };
 type Check = { txtOk: boolean; routeOk: boolean; verified: boolean; vercel: { ok: boolean; message?: string }; automation: boolean; found: { txt: string[]; cname: string[]; a: string[] }; platform: { verified: boolean; challenges: { type: string; domain: string; value: string }[] } | null };
 
-export function DomainsManager({ domains, campaigns, allowed, max, target, apexA, txtPrefix }: { domains: D[]; campaigns: { id: string; title: string; slug: string }[]; allowed: boolean; max: number; target: string; apexA: string; txtPrefix: string }) {
+export function DomainsManager({ domains, campaigns, sharedDomains = [], allowed, max, target, apexA, txtPrefix }: { domains: D[]; campaigns: { id: string; title: string; slug: string }[]; sharedDomains?: string[]; allowed: boolean; max: number; target: string; apexA: string; txtPrefix: string }) {
   const router = useRouter();
   const toast = useToast();
   const [host, setHost] = useState("");
   const [camp, setCamp] = useState(campaigns[0]?.id || "");
   const [adding, setAdding] = useState(false);
 
+  const sharedBox = sharedDomains.length > 0 && (
+    <div className="rounded-2xl border border-line bg-white p-5 shadow-soft">
+      <div className="flex flex-wrap items-center gap-2">
+        <Globe className="size-4 text-brand" />
+        <h3 className="font-semibold">Tên miền dùng chung miễn phí</h3>
+        <Badge tone="ok">Sẵn sàng dùng ngay</Badge>
+      </div>
+      <p className="mt-1 text-sm text-ink-3">
+        Bạn có thể chọn dùng các tên miền đẹp dưới đây hoàn toàn miễn phí trong mục <b>Chia sẻ</b> của từng chiến dịch.
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {sharedDomains.map((d) => (
+          <span key={d} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-stone-50 px-3 py-1 font-mono text-xs font-medium text-ink">
+            <Globe className="size-3.5 text-brand" />
+            {d}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+
   if (!allowed)
     return (
-      <div className="rounded-2xl border border-dashed border-line bg-white p-10 text-center">
-        <Lock className="mx-auto size-8 text-ink-3" />
-        <h2 className="mt-3 text-lg font-semibold">Gói hiện tại chưa có Tên miền riêng</h2>
-        <p className="mt-1 text-ink-3">Dùng tên miền của doanh nghiệp (VD: <b>frame.congty.vn</b>) thay cho link GODA. Liên hệ GODA.MEDIA để nâng cấp.</p>
+      <div className="space-y-4">
+        {sharedBox}
+        <div className="rounded-2xl border border-dashed border-line bg-white p-10 text-center">
+          <Lock className="mx-auto size-8 text-ink-3" />
+          <h2 className="mt-3 text-lg font-semibold">Gói hiện tại chưa có Tên miền riêng</h2>
+          <p className="mt-1 text-ink-3">Dùng tên miền của doanh nghiệp (VD: <b>frame.congty.vn</b>) thay cho link GODA. Liên hệ GODA.MEDIA để nâng cấp.</p>
+        </div>
       </div>
     );
 
@@ -39,6 +63,7 @@ export function DomainsManager({ domains, campaigns, allowed, max, target, apexA
 
   return (
     <div className="space-y-4">
+      {sharedBox}
       <div className="rounded-2xl border border-line bg-white p-5 shadow-soft">
         <h3 className="font-semibold">Thêm tên miền</h3>
         <p className="text-sm text-ink-3">Nên dùng tên miền con, ví dụ <code className="rounded bg-stone-100 px-1">frame.congty.vn</code> hoặc <code className="rounded bg-stone-100 px-1">yep2026.congty.vn</code>. Đã dùng {domains.length}/{max}.</p>
