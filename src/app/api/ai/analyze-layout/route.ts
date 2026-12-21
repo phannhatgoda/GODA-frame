@@ -145,16 +145,21 @@ export const POST = handle(async (req: Request) => {
   const mediaType = match[1] as "image/png" | "image/jpeg" | "image/webp";
   const base64Data = match[2];
 
-  const hintSummary = b.localHint?.photo
-    ? ` Gợi ý đo pixel sơ bộ (thang 0..1000): photo=(x:${Math.round((b.localHint.photo.x / b.width) * 1000)}, y:${Math.round((b.localHint.photo.y / b.height) * 1000)}, w:${Math.round((b.localHint.photo.w / b.width) * 1000)}, h:${Math.round((b.localHint.photo.h / b.height) * 1000)}, shape:${b.localHint.photo.shape}), texts=${JSON.stringify(
-        b.localHint.texts.map((t) => ({
-          label: t.label,
-          x: Math.round((t.x / b.width) * 1000),
-          y: Math.round((t.y / b.height) * 1000),
-          maxWidth: Math.round((t.maxWidth / b.width) * 1000),
-        })),
-      )}. Hãy kiểm chứng lại bằng mắt nhìn ảnh thật và trả về toạ độ chính xác nhất.`
-    : "";
+  const hintSummary =
+    b.localHint && (b.localHint.photo || b.localHint.texts.length > 0)
+      ? ` Gợi ý đo pixel sơ bộ (thang 0..1000): photo=${
+          b.localHint.photo
+            ? `(enabled:${b.localHint.photo.enabled}, x:${Math.round((b.localHint.photo.x / b.width) * 1000)}, y:${Math.round((b.localHint.photo.y / b.height) * 1000)}, w:${Math.round((b.localHint.photo.w / b.width) * 1000)}, h:${Math.round((b.localHint.photo.h / b.height) * 1000)}, shape:${b.localHint.photo.shape})`
+            : "none"
+        }, texts=${JSON.stringify(
+          b.localHint.texts.map((t) => ({
+            label: t.label,
+            x: Math.round((t.x / b.width) * 1000),
+            y: Math.round((t.y / b.height) * 1000),
+            maxWidth: Math.round((t.maxWidth / b.width) * 1000),
+          })),
+        )}. Hãy kiểm chứng lại bằng mắt nhìn ảnh thật và trả về toạ độ chính xác nhất.`
+      : "";
 
   const aiRes = await aiJson<{
     photo: DetectedPhotoSlot;
@@ -164,9 +169,9 @@ export const POST = handle(async (req: Request) => {
     system: [
       "Bạn là chuyên gia thị giác máy tính cho hệ thống GODA.Frame.",
       "Hãy quan sát kỹ ảnh thiết kế khung avatar hoặc thiệp mời và xác định chính xác toạ độ theo thang chuẩn hoá 0..1000 (trục X từ trái 0 đến phải 1000, trục Y từ trên 0 đến dưới 1000).",
-      "Trả về đúng cấu trúc JSON: { \"photo\": { \"enabled\": true, \"x\": number, \"y\": number, \"w\": number, \"h\": number, \"shape\": \"circle\"|\"rounded\"|\"rect\", \"needsCutout\": boolean }, \"texts\": [ { \"label\": string, \"placeholder\": string, \"x\": number, \"y\": number, \"maxWidth\": number, \"fontSize\": number, \"align\": \"left\"|\"center\"|\"right\", \"color\": \"#RRGGBB\", \"weight\": 700 } ], \"summary\": string }.",
-      "1. Vùng đặt ảnh chân dung (photo): xác định đúng vị trí ô tròn/bo góc/vuông (x,y là góc trên-trái, w,h là rộng-cao theo thang 0..1000), kể cả khi ô đó đang là nền trắng/xám chưa xoá nền (needsCutout=true).",
-      "2. Các vùng để trống dành cho khách điền thông tin (texts): ví dụ dòng 'Kính mời: ____', ô trống tên khách, chức danh, đơn vị. Với texts, x và y là tâm dòng chữ theo thang 0..1000, fontSize là tỉ lệ chiều rộng (ví dụ 48 = 4.8%). Chọn color tương phản tốt với màu nền ô chữ (#FFFFFF trên nền tối, #17120E trên nền sáng). Nếu là khung avatar không có chỗ nhập chữ thì texts = [].",
+      "Trả về đúng cấu trúc JSON: { \"photo\": { \"enabled\": boolean, \"x\": number, \"y\": number, \"w\": number, \"h\": number, \"shape\": \"circle\"|\"rounded\"|\"rect\", \"needsCutout\": boolean }, \"texts\": [ { \"label\": string, \"placeholder\": string, \"x\": number, \"y\": number, \"maxWidth\": number, \"fontSize\": number, \"align\": \"left\"|\"center\"|\"right\", \"color\": \"#RRGGBB\", \"weight\": 700 } ], \"summary\": string }.",
+      "1. Vùng đặt ảnh chân dung (photo): CHỈ đặt enabled=true nếu trên ảnh thực sự có ô tròn/bo góc/vuông để dán ảnh chân dung. Nếu là thiệp mời chỉ có chữ và KHÔNG có ô dán ảnh, BẮT BUỘC đặt photo.enabled=false!",
+      "2. Các vùng để trống dành cho khách điền thông tin (texts): tìm chính xác khoảng trống hoặc ô trống dành cho tên khách, chức danh, đơn vị. TUYỆT ĐỐI KHÔNG đặt chữ đè lên chữ đã in sẵn trên thiệp (như 'THƯ MỜI', tiêu đề sự kiện, ngày giờ, địa điểm). Với texts, x và y là tâm dòng chữ theo thang 0..1000, fontSize là tỉ lệ chiều rộng (ví dụ 48 = 4.8%). Chọn color tương phản tốt với nền (#FFFFFF trên nền tối, #17120E trên nền sáng). Nếu là khung avatar không có chỗ nhập chữ thì texts = [].",
     ].join(" "),
     user: `Loại chiến dịch: ${b.type === "invitation" ? "Thiệp mời" : "Frame avatar"}. Kích thước gốc: ${b.width}×${b.height}px. Hãy nhận diện chính xác vùng ảnh và các vùng chữ trống cần đặt trường nhập liệu.${hintSummary}`,
     image: { mediaType, base64: base64Data },

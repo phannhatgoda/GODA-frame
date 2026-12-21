@@ -416,11 +416,10 @@ export function detectLayoutFromImage(
   }
 
   // 4. Smart fallback for invitation text if no explicit input boxes were found
-  if (type === "invitation" && texts.length === 0 && photoBoxSmall) {
-    const pCxFrac = (photoBoxSmall.x0 + photoBoxSmall.x1) / (2 * W);
-    const pCy = Math.round(((photoBoxSmall.y0 + photoBoxSmall.y1) / 2) * sy);
-    if (pCxFrac < 0.38) {
+  if (type === "invitation" && texts.length === 0) {
+    if (photoBoxSmall && (photoBoxSmall.x0 + photoBoxSmall.x1) / (2 * W) < 0.38) {
       // Photo is on the LEFT → place Name & Role to the RIGHT of the photo!
+      const pCy = Math.round(((photoBoxSmall.y0 + photoBoxSmall.y1) / 2) * sy);
       const rx0 = photoBoxSmall.x1 + Math.round(W * 0.04);
       const rx1 = Math.round(W * 0.92);
       const cx = Math.round(((rx0 + rx1) / 2) * sx);
@@ -454,16 +453,157 @@ export function detectLayoutFromImage(
           font: "be-vietnam",
         },
       );
+    } else {
+      // 4b. Blank-Band Scanner: scan row-by-row ink density inside the inner card area
+      // to find the largest open horizontal blank band between printed text lines!
+      const xStart = Math.round(W * 0.16);
+      const xEnd = Math.round(W * 0.84);
+      const innerW = Math.max(1, xEnd - xStart);
+
+      // Estimate dominant card background color from interior corners
+      const bgSamples: [number, number][] = [
+        [Math.round(W * 0.2), Math.round(H * 0.12)],
+        [Math.round(W * 0.8), Math.round(H * 0.12)],
+        [Math.round(W * 0.2), Math.round(H * 0.88)],
+        [Math.round(W * 0.8), Math.round(H * 0.88)],
+        [Math.round(W * 0.5), Math.round(H * 0.5)],
+      ];
+      let bgR = 0, bgG = 0, bgB = 0;
+      for (const [bx, by] of bgSamples) {
+        const p = (by * W + bx) * 4;
+        bgR += rgba[p]; bgG += rgba[p + 1]; bgB += rgba[p + 2];
+      }
+      bgR /= bgSamples.length; bgG /= bgSamples.length; bgB /= bgSamples.length;
+
+      const yMin = Math.round(H * 0.12);
+      const yMax = Math.round(H * 0.88);
+      const isBlankRow = new Uint8Array(H);
+      let firstInkY = yMin;
+      let lastInkY = yMax;
+      let sawInk = false;
+
+      for (let y = yMin; y <= yMax; y++) {
+        // Treat rows inside the detected photo slot as occupied
+        if (photoBoxSmall && y >= photoBoxSmall.y0 - 3 && y <= photoBoxSmall.y1 + 3) {
+          isBlankRow[y] = 0;
+          continue;
+        }
+        let inkPx = 0;
+        for (let x = xStart; x < xEnd; x++) {
+          const idx = y * W + x;
+          const p = idx * 4;
+          const colorDiff = Math.abs(rgba[p] - bgR) + Math.abs(rgba[p + 1] - bgG) + Math.abs(rgba[p + 2] - bgB);
+          if (grad[idx] >= 12 || colorDiff > 42) inkPx++;
+        }
+        if (inkPx / innerW < 0.015) {
+          isBlankRow[y] = 1;
+        } else {
+          if (!sawInk) { firstInkY = y; sawInk = true; }
+          lastInkY = y;
+        }
+      }
+
+      // Find the tallest contiguous blank band bounded inside [firstInkY..lastInkY]
+      let bestStart = -1;
+      let bestEnd = -1;
+      let curStart = -1;
+      const scanTop = Math.max(yMin, firstInkY);
+      const scanBot = Math.min(yMax, lastInkY);
+      for (let y = scanTop; y <= scanBot; y++) {
+        if (isBlankRow[y]) {
+          if (curStart === -1) curStart = y;
+        } else if (curStart !== -1) {
+          if (y - 1 - curStart > bestEnd - bestStart) {
+            bestStart = curStart;
+            bestEnd = y - 1;
+          }
+          curStart = -1;
+        }
+      }
+      if (curStart !== -1 && scanBot - curStart > bestEnd - bestStart) {
+        bestStart = curStart;
+        bestEnd = scanBot;
+      }
+
+      const bandH = bestStart >= 0 ? bestEnd - bestStart + 1 : 0;
+      if (bandH >= Math.round(H * 0.075)) {
+        const bandTopOrig = bestStart * sy;
+        const bandHOrig = bandH * sy;
+        const lum = sampleRegionLum(rgba, W, H, xStart, bestStart, xEnd, bestEnd);
+        const textColor = lum < 140 ? "#FFFFFF" : "#17120E";
+        const subColor = lum < 140 ? "#E2E8F0" : "#57534E";
+        const maxW = Math.round(origW * 0.72);
+        const cx = Math.round(origW * 0.5);
+
+        if (bandH >= Math.round(H * 0.14)) {
+          // Tall blank band → room for both Name + Role cleanly without overlapping printed copy
+          texts.push(
+            {
+              label: "Họ và tên",
+              placeholder: "Nguyễn Minh Anh",
+              x: cx,
+              y: Math.round(bandTopOrig + bandHOrig * 0.42),
+              maxWidth: maxW,
+              fontSize: Math.max(24, Math.min(72, Math.round(origW * 0.052))),
+              align: "center",
+              color: textColor,
+              weight: 700,
+              font: "playfair",
+            },
+            {
+              label: "Chức danh / Đơn vị",
+              placeholder: "Trưởng phòng Truyền thông",
+              x: cx,
+              y: Math.round(bandTopOrig + bandHOrig * 0.68),
+              maxWidth: maxW,
+              fontSize: Math.max(18, Math.min(40, Math.round(origW * 0.028))),
+              align: "center",
+              color: subColor,
+              weight: 500,
+              font: "be-vietnam",
+            },
+          );
+        } else {
+          // Medium blank band → single Name field centered inside the gap
+          texts.push({
+            label: "Họ và tên",
+            placeholder: "Nguyễn Minh Anh",
+            x: cx,
+            y: Math.round(bandTopOrig + bandHOrig * 0.5),
+            maxWidth: maxW,
+            fontSize: Math.max(22, Math.min(64, Math.round(bandHOrig * 0.42))),
+            align: "center",
+            color: textColor,
+            weight: 700,
+            font: "playfair",
+          });
+        }
+
+        // If this is a text-only invitation with no photo placeholder, explicitly disable the photo slot!
+        if (!photo) {
+          photo = {
+            enabled: false,
+            x: Math.round(origW * 0.3),
+            y: Math.round(origH * 0.25),
+            w: Math.round(origW * 0.4),
+            h: Math.round(origW * 0.4),
+            shape: "circle",
+            needsCutout: false,
+          };
+        }
+      }
     }
   }
 
-  const foundPhoto = Boolean(photo);
+  const foundPhoto = Boolean(photo && photo.enabled);
   const foundBoxes = texts.length;
   const summary = foundPhoto
     ? foundBoxes > 0
       ? `Đã tự quét ảnh thiết kế: đặt đúng vùng ảnh ${photo!.shape === "circle" ? "tròn" : "vuông"} và ${foundBoxes} ô nhập thông tin.`
       : `Đã tự quét ảnh thiết kế và đặt đúng vùng ảnh ${photo!.shape === "circle" ? "tròn" : "vuông"}.`
-    : "Chưa thấy ô ảnh trống rõ ràng trên ảnh — bạn có thể kéo khung đến đúng vị trí mong muốn.";
+    : foundBoxes > 0
+      ? `Thiệp chỉ có chữ (không có ô ảnh) — đã tắt vùng ảnh và đặt ${foundBoxes} trường thông tin vào đúng khoảng trống trên thiệp.`
+      : "Chưa thấy ô ảnh trống rõ ràng trên ảnh — bạn có thể kéo khung đến đúng vị trí mong muốn.";
 
   return { photo, texts, summary };
 }

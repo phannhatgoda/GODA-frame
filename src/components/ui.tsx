@@ -97,7 +97,7 @@ export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "ok" 
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1 ring-inset",
+        "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1 ring-inset",
         tone === "neutral" && "bg-surface-2 text-ink-2 ring-line",
         tone === "ok" && "bg-emerald-50/90 text-emerald-700 ring-emerald-200/70",
         tone === "warn" && "bg-amber-50/90 text-amber-800 ring-amber-200/70",

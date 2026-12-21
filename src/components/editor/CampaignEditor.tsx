@@ -238,6 +238,9 @@ export function CampaignEditor({ initial, perms, appUrl, others = [], sharedDoma
         }));
       }
       setConfig(patch);
+      if (patch.photo && !patch.photo.enabled && patch.texts && patch.texts.length > 0) {
+        setSelected(patch.texts[0].id);
+      }
       toast(r.summary || "AI đã tự động nhận diện vùng ảnh và các trường thông tin!");
     } catch (e) {
       toast((e as Error).message || "Không thể phân tích bố cục ảnh", "bad");
@@ -308,8 +311,8 @@ export function CampaignEditor({ initial, perms, appUrl, others = [], sharedDoma
           />
         </div>
 
-        <div className="ml-auto flex items-center gap-2">
-          <Button variant="secondary" size="sm" onClick={() => setDesignerOpen(true)} className="hidden sm:inline-flex">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          <Button variant="secondary" size="sm" onClick={() => setDesignerOpen(true)} className="hidden md:inline-flex">
             <Sparkles className="size-3.5 text-brand" /> AI thiết kế khung
           </Button>
           <Link href={`/dashboard/c/${c.id}/guests`} className="hidden h-8 items-center gap-1.5 rounded-xl border border-line bg-white px-3 text-[13px] font-medium text-ink-2 transition hover:border-brand/50 hover:text-brand lg:inline-flex">
