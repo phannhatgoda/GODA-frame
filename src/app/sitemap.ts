@@ -11,7 +11,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/tools`, lastModified: now, changeFrequency: "weekly", priority: 0.85 },
     { url: `${base}/tools/xoa-nen`, lastModified: now, changeFrequency: "monthly", priority: 0.85 },
     { url: `${base}/tools/duc-lo-khung`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${base}/tools/nen-anh`, lastModified: now, changeFrequency: "monthly", priority: 0.85 },
+    { url: `${base}/tools/cat-anh-mxh`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
     { url: `${base}/tools/tao-qr`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${base}/tools/tao-link-utm`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
   ];
 
   try {

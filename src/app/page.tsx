@@ -64,14 +64,32 @@ export default async function Home() {
     };
   }
 
+  const homeJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: kh ? "KhungHình.app" : site.brand.name || "GODA.Frame",
+    applicationCategory: "DesignApplication",
+    operatingSystem: "Web",
+    description: kh
+      ? "Nền tảng tạo khung avatar, thiệp mời sự kiện, cộng đồng chia sẻ khung hình và bộ 6 công cụ xử lý ảnh AI miễn phí."
+      : site.seo.description,
+    offers: { "@type": "Offer", price: "0", priceCurrency: "VND" },
+  };
+
   return (
-    <HomeView
-      site={effectiveSite}
-      loggedIn={!!user}
-      userId={user?.id}
-      plans={plans}
-      communityFeed={communityFeed}
-      signupOpen={access.allowSignup}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd).replace(/</g, "\\u003c") }}
+      />
+      <HomeView
+        site={effectiveSite}
+        loggedIn={!!user}
+        userId={user?.id}
+        plans={plans}
+        communityFeed={communityFeed}
+        signupOpen={access.allowSignup}
+      />
+    </>
   );
 }
