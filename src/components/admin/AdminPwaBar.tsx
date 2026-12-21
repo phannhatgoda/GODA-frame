@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Bell, BellRing, Check, Download, Smartphone, X } from "lucide-react";
-import { cx, useToast } from "@/components/ui";
+import { cx, useBrand, useToast } from "@/components/ui";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -22,6 +22,8 @@ const INSTALL_DISMISSED_KEY = "goda_admin_pwa_dismissed";
 
 export function AdminPwaBar() {
   const toast = useToast();
+  const brand = useBrand();
+  const appName = brand.name || "Frame.GODA";
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
   const [isIos, setIsIos] = useState(false);
@@ -40,14 +42,14 @@ export function AdminPwaBar() {
       if (reg && "showNotification" in reg) {
         await reg.showNotification(title, {
           body,
-          icon: "/icons/icon-192.png",
-          badge: "/icons/icon-192.png",
+          icon: "/api/pwa-icon?size=192",
+          badge: "/api/pwa-icon?size=192",
           tag: "goda-admin-pending",
           data: { url },
         });
         return;
       }
-      const n = new Notification(title, { body, icon: "/icons/icon-192.png" });
+      const n = new Notification(title, { body, icon: "/api/pwa-icon?size=192" });
       n.onclick = () => {
         window.focus();
         window.location.href = url;
@@ -92,7 +94,7 @@ export function AdminPwaBar() {
     const onInstalled = () => {
       setInstalled(true);
       setInstallEvent(null);
-      toast("Đã cài GODA Frame làm ứng dụng thành công!");
+      toast(`Đã cài ${appName} làm ứng dụng thành công!`);
     };
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
@@ -100,7 +102,7 @@ export function AdminPwaBar() {
       window.removeEventListener("beforeinstallprompt", onPrompt);
       window.removeEventListener("appinstalled", onInstalled);
     };
-  }, [toast]);
+  }, [toast, appName]);
 
   // Poll pending approval count & fire OS notification when a brand-new signup arrives
   useEffect(() => {
@@ -122,7 +124,7 @@ export function AdminPwaBar() {
           } catch {}
           if (prevId && prevId !== newest.id) {
             void showOsNotification(
-              "Tài khoản mới chờ duyệt — GODA Frame",
+              `Tài khoản mới chờ duyệt — ${appName}`,
               `${newest.name} (${newest.email}) vừa đăng ký. Bấm để duyệt ngay.`,
               "/admin/users?tab=pending",
             );
@@ -143,7 +145,7 @@ export function AdminPwaBar() {
       window.clearInterval(timer);
       window.removeEventListener("focus", onFocus);
     };
-  }, [showOsNotification]);
+  }, [showOsNotification, appName]);
 
   async function installApp() {
     if (installEvent) {
@@ -168,7 +170,7 @@ export function AdminPwaBar() {
       if (perm === "granted") {
         toast("Đã bật thông báo quản trị!");
         void showOsNotification(
-          "Thông báo GODA Frame đã bật",
+          `Thông báo ${appName} đã bật`,
           "Bạn sẽ nhận thông báo ngay khi có tài khoản mới đăng ký chờ duyệt.",
           "/admin/users?tab=pending",
         );
@@ -190,7 +192,8 @@ export function AdminPwaBar() {
   const showInstallBtn = !installed && !dismissedInstall && (Boolean(installEvent) || isIos);
 
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-white/90 px-3.5 py-2.5 text-xs shadow-xs backdrop-blur">
+    <div className="border-b border-line bg-white/95 backdrop-blur">
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs sm:px-6 lg:px-7">
       <div className="flex flex-wrap items-center gap-2">
         <Link
           href="/admin/users?tab=pending"
@@ -211,7 +214,7 @@ export function AdminPwaBar() {
               type="button"
               onClick={() =>
                 void showOsNotification(
-                  "Kiểm tra thông báo GODA Frame",
+                  `Kiểm tra thông báo ${appName}`,
                   pendingCount > 0
                     ? `Hiện có ${pendingCount} tài khoản đang chờ duyệt.`
                     : "Hệ thống thông báo quản trị đang hoạt động bình thường.",
@@ -261,6 +264,7 @@ export function AdminPwaBar() {
           )}
         </div>
       )}
+      </div>
     </div>
   );
 }

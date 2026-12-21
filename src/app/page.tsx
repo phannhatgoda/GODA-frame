@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { HomeView } from "@/components/home/HomeView";
+import type { HeroCampaignData } from "@/components/home/HeroInteractiveCard";
 import { getUser } from "@/lib/auth";
 import { getCommunityFeed } from "@/lib/community";
+import { one } from "@/lib/db";
 import { getPlans } from "@/lib/plans";
 import { getAccess, getSite } from "@/lib/site";
 import { getStarterTemplates } from "@/lib/starterTemplates";
-import type { SiteSettings } from "@/lib/siteTypes";
+import { extractCampaignSlug, type SiteSettings } from "@/lib/siteTypes";
+import { defaultConfig, type FrameConfig } from "@/lib/types";
 
 async function isKhungHinhHost() {
   const h = (await headers()).get("host") || "";
@@ -78,6 +81,33 @@ export default async function Home() {
     offers: { "@type": "Offer", price: "0", priceCurrency: "VND" },
   };
 
+  let heroCampaign: HeroCampaignData | null = null;
+  const heroSection = site.home.sections.find((s) => s.type === "hero");
+  const heroSlug = heroSection?.type === "hero" ? extractCampaignSlug(heroSection.campaignSlug || "") : "";
+  if (heroSlug) {
+    try {
+      const row = await one<{ id: string; slug: string; title: string; config: string }>(
+        "SELECT id, slug, title, config FROM campaigns WHERE slug = ? AND status <> 'deleted' LIMIT 1",
+        [heroSlug],
+      );
+      if (row) {
+        const base = defaultConfig("avatar");
+        const parsed = JSON.parse(row.config || "{}") as Partial<FrameConfig>;
+        heroCampaign = {
+          id: row.id,
+          slug: row.slug,
+          title: row.title,
+          config: {
+            ...base,
+            ...parsed,
+            photo: { ...base.photo, ...(parsed.photo || {}) },
+            texts: Array.isArray(parsed.texts) ? parsed.texts : [],
+          },
+        };
+      }
+    } catch {}
+  }
+
   return (
     <>
       <script
@@ -91,6 +121,8 @@ export default async function Home() {
         plans={plans}
         communityFeed={communityFeed}
         starters={starters}
+        heroCampaign={heroCampaign}
+        hostDomain={kh ? "khunghinh.app" : "frame.goda.media"}
         signupOpen={access.allowSignup}
       />
     </>

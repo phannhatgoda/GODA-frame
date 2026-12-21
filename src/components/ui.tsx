@@ -130,6 +130,7 @@ export function Switch({ checked, onChange, disabled }: { checked: boolean; onCh
 }
 
 export function Segmented<T extends string>({ value, onChange, options, className }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; className?: string }) {
+  const stretch = Boolean(className && /\bw-full\b/.test(className));
   return (
     <div className={cx("flex max-w-full flex-wrap gap-0.5 rounded-xl bg-surface-2 p-1 ring-1 ring-inset ring-line/70", className)}>
       {options.map((o) => (
@@ -138,7 +139,8 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
           key={o.value}
           onClick={() => onChange(o.value)}
           className={cx(
-            "min-w-0 flex-1 cursor-pointer truncate rounded-lg px-2 py-1.5 text-center text-xs font-medium transition-all",
+            "cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1.5 text-center text-xs font-medium transition-all",
+            stretch ? "min-w-0 flex-1 truncate" : "shrink-0",
             value === o.value ? "bg-white text-ink shadow-[0_1px_2px_rgb(17_17_16/.08)]" : "text-ink-3 hover:text-ink",
           )}
         >

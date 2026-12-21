@@ -151,8 +151,8 @@ export function SiteEditor({ initial, defaults, scope, endpoint, previewSrc, ogP
   }
 
   return (
-    <div className="-mx-4 -mt-6 sm:-mx-6 lg:-mx-10 lg:-mt-10">
-      <div className="sticky top-14 z-20 flex flex-wrap items-center gap-3 border-b border-line bg-canvas/85 px-4 py-3 backdrop-blur-xl sm:px-6 lg:top-0 lg:px-10">
+    <div className="-mx-4 -mt-5 sm:-mx-6 lg:-mx-7 lg:-mt-6">
+      <div className="sticky top-14 z-20 flex flex-wrap items-center gap-3 border-b border-line bg-canvas/90 px-4 py-3 backdrop-blur-xl sm:px-6 lg:top-0 lg:px-7">
         <div className="min-w-0 flex-1">
           <h1 className="text-lg font-semibold">{title}</h1>
           <p className="text-xs text-ink-3">
@@ -164,7 +164,7 @@ export function SiteEditor({ initial, defaults, scope, endpoint, previewSrc, ogP
         <Button onClick={save} loading={saving} disabled={!dirty}><Save className="size-4" /> Lưu & áp dụng</Button>
       </div>
 
-      <div className="grid gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)] lg:px-10">
+      <div className="grid gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)] lg:px-7">
         <div className="min-w-0 space-y-4">
           <Segmented<Tab>
             value={tab}
@@ -173,13 +173,13 @@ export function SiteEditor({ initial, defaults, scope, endpoint, previewSrc, ogP
             options={
               scope === "platform"
                 ? [
-                    { value: "brand", label: "Thương hiệu & Menu" },
+                    { value: "brand", label: "Thương hiệu" },
                     { value: "home", label: "Trang chủ" },
                     { value: "login", label: "Đăng nhập" },
                     { value: "seo", label: "SEO" },
                   ]
                 : [
-                    { value: "brand", label: "Thương hiệu & Menu" },
+                    { value: "brand", label: "Thương hiệu" },
                     { value: "home", label: "Trang chủ" },
                     { value: "seo", label: "SEO & chia sẻ" },
                   ]
@@ -545,7 +545,18 @@ function SectionForm({ s, upd }: { s: HomeSection; upd: (p: Partial<HomeSection>
             <Field label="Nút chính"><Input value={s.ctaPrimary} onChange={(e) => upd({ ctaPrimary: e.target.value })} /></Field>
             <Field label="Nút phụ"><Input value={s.ctaSecondary} onChange={(e) => upd({ ctaSecondary: e.target.value })} /></Field>
           </div>
-          <ImageField label="Ảnh minh hoạ bên phải" value={s.image} onChange={(u) => upd({ image: u })} hint="Để trống: dùng ảnh mô phỏng mặc định" />
+          <Field
+            label="Nhúng chiến dịch thật vào khung minh hoạ (tuỳ chọn)"
+            hint="Dán slug (VD: ai-thuc-chien) hoặc link /f/... — khách có thể up ảnh, dùng AI căn mặt, tách nền, hiệu ứng chữ & tải ảnh thật ngay đầu trang."
+          >
+            <Input
+              value={s.campaignSlug || ""}
+              onChange={(e) => upd({ campaignSlug: e.target.value })}
+              placeholder="VD: ai-thuc-chien hoặc https://khunghinh.app/f/ai-thuc-chien"
+              className="font-mono text-xs"
+            />
+          </Field>
+          <ImageField label="Ảnh tĩnh minh hoạ bên phải (nếu không dùng khung tương tác)" value={s.image} onChange={(u) => upd({ image: u })} hint="Để trống để hiển thị khung tương tác trực tiếp ở trên" />
         </>
       );
     case "demo":
@@ -768,14 +779,18 @@ function SectionForm({ s, upd }: { s: HomeSection; upd: (p: Partial<HomeSection>
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-2.5">
-            <Field label="Số điện thoại Zalo" hint="VD: 0901234567">
-              <Input value={s.zaloPhone || ""} onChange={(e) => upd({ zaloPhone: e.target.value })} placeholder="0901234567" className="font-mono text-xs" />
-            </Field>
-            <Field label="Chữ nút Zalo">
-              <Input value={s.zaloButtonText || "Liên hệ qua Zalo"} onChange={(e) => upd({ zaloButtonText: e.target.value })} />
-            </Field>
-          </div>
+          {(s.actionMode === "zalo" || s.actionMode === "hybrid" || !s.actionMode) && (
+            <div className="space-y-2">
+              <div className="grid grid-cols-2 gap-2.5">
+                <Field label="Số điện thoại Zalo" hint="VD: 0901234567 (để trống sẽ lấy theo cấu hình Gói)">
+                  <Input value={s.zaloPhone || ""} onChange={(e) => upd({ zaloPhone: e.target.value })} placeholder="0901234567" className="font-mono text-xs" />
+                </Field>
+                <Field label="Chữ nút Zalo / Liên hệ">
+                  <Input value={s.zaloButtonText || "Liên hệ qua Zalo"} onChange={(e) => upd({ zaloButtonText: e.target.value })} />
+                </Field>
+              </div>
+            </div>
+          )}
 
           {(s.actionMode === "sepay" || s.actionMode === "hybrid") && (
             <div className="space-y-2.5 rounded-xl border border-line bg-canvas/70 p-3">

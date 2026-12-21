@@ -232,12 +232,18 @@ export function Shell({
         </div>
       </header>
 
+      {area === "admin" && <AdminPwaBar />}
+
       <main className="mx-auto max-w-[1440px] px-4 pb-24 pt-5 sm:px-6 lg:px-7 lg:pb-8 lg:pt-6">
-        {area === "admin" && <AdminPwaBar />}
         {children}
       </main>
 
-      <nav className="fixed inset-x-3 bottom-3 z-30 flex justify-around overflow-x-auto rounded-2xl border border-line bg-white/92 p-1.5 shadow-lift backdrop-blur-xl lg:hidden">
+      <nav
+        className={cx(
+          "fixed inset-x-3 bottom-3 z-30 flex overflow-x-auto rounded-2xl border border-line bg-white/92 p-1.5 shadow-lift backdrop-blur-xl lg:hidden",
+          nav.length > 5 ? "justify-start gap-0.5" : "justify-around",
+        )}
+      >
         {nav.map((n) => {
           const I = ICONS[n.icon];
           const isActive = active(n);
@@ -246,8 +252,8 @@ export function Shell({
               key={n.href}
               href={n.href}
               className={cx(
-                "flex min-w-0 flex-1 flex-col items-center gap-0.5 whitespace-nowrap rounded-xl px-1 py-1.5 font-medium transition",
-                nav.length > 5 ? "text-[9px]" : "text-[11px]",
+                "flex flex-col items-center gap-0.5 whitespace-nowrap rounded-xl px-2 py-1.5 font-medium transition",
+                nav.length > 5 ? "min-w-[64px] shrink-0 text-[10px]" : "min-w-0 flex-1 text-[11px]",
                 isActive ? "bg-surface-2 text-ink" : "text-ink-3",
               )}
             >

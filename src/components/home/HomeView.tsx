@@ -5,6 +5,7 @@ import {
   ArrowRight, BarChart3, Camera, Code2, ExternalLink, Globe, Heart, Link2, Menu, Palette, ScanFace, ShieldCheck, Sparkles, Users, Wand2, X, Zap,
 } from "lucide-react";
 import { cx, Logo } from "@/components/ui";
+import { HeroInteractiveCard, type HeroCampaignData } from "./HeroInteractiveCard";
 import { InteractiveDemo } from "./InteractiveDemo";
 import { UseCasesSection } from "./UseCasesSection";
 import { PricingSection } from "./PricingSection";
@@ -55,6 +56,8 @@ export function HomeView({
   plans = [],
   communityFeed,
   starters,
+  heroCampaign,
+  hostDomain = "frame.goda.media",
   editable,
   selected,
   scope = "platform",
@@ -67,6 +70,8 @@ export function HomeView({
   plans?: PlanDef[];
   communityFeed?: CommunityFeed;
   starters?: CommunityStarter[];
+  heroCampaign?: HeroCampaignData | null;
+  hostDomain?: string;
   editable?: boolean;
   selected?: string | null;
   scope?: "platform" | "portal";
@@ -300,55 +305,15 @@ export function HomeView({
                         </div>
                       </div>
 
-                      <div className="relative mx-auto w-full max-w-[430px] animate-pop">
+                      <div className="relative mx-auto w-full max-w-[430px]">
                         {s.image || (portal && campaigns[0]) ? (
-                          <div className="relative rounded-[28px] border border-line bg-white p-3 shadow-lift">
+                          <div className="relative rounded-[28px] border border-line bg-white p-3 shadow-lift animate-pop">
                             <ViewfinderCorners className="border-ink/20" />
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={s.image || campaigns[0].image} alt="" className="w-full rounded-[20px] bg-surface-2 object-cover" />
                           </div>
                         ) : (
-                          <div className="relative rounded-[28px] border border-line bg-white p-4 shadow-lift">
-                            <div className="flex items-center justify-between gap-2 pb-3.5">
-                              <div className="flex items-center gap-2 rounded-full border border-line bg-canvas px-3 py-1 text-[11.5px] font-medium text-ink-2">
-                                <span className="size-1.5 rounded-full bg-ok" />
-                                <span>frame.congty.vn/year-end-2026</span>
-                              </div>
-                              <span className="grid size-7 place-items-center rounded-full border border-line bg-canvas text-ink-3">
-                                <Link2 className="size-3.5" />
-                              </span>
-                            </div>
-
-                            <div className="relative overflow-hidden rounded-[20px] border border-line-subtle bg-surface-2 p-6">
-                              <ViewfinderCorners className="border-ink/25" />
-                              <div className="relative mx-auto aspect-square w-[84%] overflow-hidden rounded-full bg-gradient-to-b from-stone-200 to-stone-300 shadow-[inset_0_2px_10px_rgb(17_17_16/.08)]">
-                                <div className="absolute inset-x-[21%] bottom-0 top-[46%] rounded-t-[48%] bg-gradient-to-b from-stone-400/90 to-stone-500" />
-                                <div className="absolute left-1/2 top-[17%] size-[32%] -translate-x-1/2 rounded-full bg-gradient-to-b from-stone-300 to-stone-400" />
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src="/samples/avatar-ring.svg" alt="Frame mẫu" className="absolute inset-0 size-full" />
-                              </div>
-                              <div className="mt-4 flex items-center justify-center gap-1.5 text-[11px] font-medium text-ink-3">
-                                <ScanFace className="size-3.5 text-brand" />
-                                <span>Tự động căn khuôn mặt 1:1</span>
-                              </div>
-                            </div>
-
-                            <div className="mt-3.5 grid grid-cols-3 gap-2 text-center text-[11.5px] font-medium text-ink-2">
-                              {[
-                                { icon: ScanFace, label: "Căn mặt AI" },
-                                { icon: Wand2, label: "Tách nền" },
-                                { icon: Sparkles, label: "Hiệu ứng chữ" },
-                              ].map((x) => (
-                                <span key={x.label} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-canvas px-2 py-2">
-                                  <x.icon className="size-3.5 text-ink-3" />
-                                  {x.label}
-                                </span>
-                              ))}
-                            </div>
-                            <div className="mt-3 flex h-11 items-center justify-center rounded-xl bg-ink text-sm font-medium text-white">
-                              Tải ảnh & chia sẻ
-                            </div>
-                          </div>
+                          <HeroInteractiveCard campaign={heroCampaign} hostDomain={hostDomain} editable={editable} />
                         )}
                       </div>
                     </div>
@@ -438,6 +403,7 @@ export function HomeView({
               <PricingSection
                 cfg={s}
                 plans={plans}
+                upgrade={site.upgrade}
                 loggedIn={loggedIn}
                 userId={userId}
                 signupOpen={signupOpen}

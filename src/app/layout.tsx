@@ -12,7 +12,10 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
     openGraph: { siteName: short, title: s.seo.title, description: s.seo.description, images: s.seo.ogImage ? [s.seo.ogImage] : ["/api/og/site"] },
     twitter: { card: "summary_large_image" },
-    icons: s.brand.iconUrl ? { icon: s.brand.iconUrl, apple: s.brand.iconUrl } : undefined,
+    icons: {
+      icon: s.brand.iconUrl || "/api/pwa-icon?size=192",
+      apple: "/api/pwa-icon?size=192",
+    },
   };
 }
 

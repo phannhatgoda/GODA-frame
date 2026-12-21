@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArrowRight, Check, Copy, Crown, ExternalLink, MessageCircle, Minus, QrCode, Sparkles, X } from "lucide-react";
 import { cx } from "@/components/ui";
 import { FEATURE_META, type FeatureKey, type PlanDef } from "@/lib/features";
+import type { UpgradeSettings } from "@/lib/siteTypes";
 
 export interface PricingSectionConfig {
   badge: string;
@@ -53,9 +54,32 @@ function zaloUrl(phone: string): string {
   return clean ? `https://zalo.me/${clean}` : "https://zalo.me/";
 }
 
+function normalizeUrl(raw: string): string {
+  const s = (raw || "").trim();
+  if (!s) return "";
+  if (/^https?:\/\//i.test(s) || s.startsWith("/")) return s;
+  return `https://${s}`;
+}
+
+function buildExternalHref(raw: string, planId: string, userId?: string): string {
+  const norm = normalizeUrl(raw);
+  if (!norm) return "#pricing";
+  if (/zalo\.me|m\.me|messenger\.com|t\.me/i.test(norm)) return norm;
+  try {
+    const u = new URL(norm);
+    u.searchParams.set("app", "frame");
+    u.searchParams.set("plan", planId);
+    if (userId) u.searchParams.set("uid", userId);
+    return u.toString();
+  } catch {
+    return norm;
+  }
+}
+
 export function PricingSection({
   cfg,
   plans,
+  upgrade,
   loggedIn,
   userId,
   signupOpen = true,
@@ -63,6 +87,7 @@ export function PricingSection({
 }: {
   cfg: PricingSectionConfig;
   plans: PlanDef[];
+  upgrade?: UpgradeSettings;
   loggedIn: boolean;
   userId?: string;
   signupOpen?: boolean;
@@ -74,7 +99,13 @@ export function PricingSection({
   if (!plans.length) return null;
 
   const hasSepay = Boolean(cfg.sepayBank.trim() && cfg.sepayAccount.trim());
-  const zaloHref = zaloUrl(cfg.zaloPhone);
+  const zaloHref = cfg.zaloPhone?.trim() ? zaloUrl(cfg.zaloPhone) : normalizeUrl(upgrade?.contactUrl || "") || zaloUrl("");
+  const defaultZaloLabel = "Liên hệ qua Zalo";
+  const customZaloLabel = cfg.zaloButtonText?.trim() && cfg.zaloButtonText.trim() !== defaultZaloLabel ? cfg.zaloButtonText.trim() : "";
+  const contactLabel = customZaloLabel || upgrade?.buttonLabel?.trim() || defaultZaloLabel;
+  const externalRawUrl = cfg.externalUrl?.trim() || upgrade?.contactUrl?.trim() || "";
+  const externalLabel = cfg.externalButtonText?.trim() || upgrade?.buttonLabel?.trim() || "Mua gói tại GODA";
+  const isExternalContact = !cfg.zaloPhone?.trim() && Boolean(upgrade?.contactUrl?.trim()) && !/zalo\.me/i.test(upgrade?.contactUrl || "");
 
   function copy(key: string, val: string) {
     navigator.clipboard.writeText(val);
@@ -176,23 +207,9 @@ export function PricingSection({
                     >
                       {loggedIn ? "Vào Dashboard" : "Bắt đầu miễn phí"} <ArrowRight className="size-4" />
                     </Link>
-                  ) : cfg.actionMode === "external" && cfg.externalUrl?.trim() ? (
+                  ) : cfg.actionMode === "external" ? (
                     <a
-                      href={
-                        editable
-                          ? undefined
-                          : (() => {
-                              try {
-                                const u = new URL(cfg.externalUrl!.trim());
-                                u.searchParams.set("app", "frame");
-                                u.searchParams.set("plan", p.id);
-                                if (userId) u.searchParams.set("uid", userId);
-                                return u.toString();
-                              } catch {
-                                return cfg.externalUrl!.trim();
-                              }
-                            })()
-                      }
+                      href={editable ? undefined : buildExternalHref(externalRawUrl, p.id, userId)}
                       target={editable ? undefined : "_blank"}
                       rel={editable ? undefined : "noopener noreferrer"}
                       className={cx(
@@ -200,7 +217,7 @@ export function PricingSection({
                         highlighted ? "bg-brand text-white hover:bg-brand-600" : "bg-ink text-white hover:bg-ink-2",
                       )}
                     >
-                      {cfg.externalButtonText || "Mua gói tại GODA"} <ExternalLink className="size-4" />
+                      {externalLabel} <ExternalLink className="size-4" />
                     </a>
                   ) : canSepay ? (
                     <button
@@ -215,7 +232,15 @@ export function PricingSection({
                     </button>
                   ) : (
                     <a
-                      href={editable ? undefined : zaloHref}
+                      href={
+                        editable
+                          ? undefined
+                          : cfg.zaloPhone?.trim()
+                            ? zaloUrl(cfg.zaloPhone)
+                            : upgrade?.contactUrl?.trim()
+                              ? buildExternalHref(upgrade.contactUrl, p.id, userId)
+                              : zaloUrl("")
+                      }
                       target={editable ? undefined : "_blank"}
                       rel={editable ? undefined : "noopener noreferrer"}
                       className={cx(
@@ -223,7 +248,15 @@ export function PricingSection({
                         highlighted ? "bg-brand text-white hover:bg-brand-600" : "bg-ink text-white hover:bg-ink-2",
                       )}
                     >
-                      <MessageCircle className="size-4" /> {cfg.zaloButtonText || "Liên hệ qua Zalo"}
+                      {isExternalContact ? (
+                        <>
+                          {contactLabel} <ExternalLink className="size-4" />
+                        </>
+                      ) : (
+                        <>
+                          <MessageCircle className="size-4" /> {contactLabel}
+                        </>
+                      )}
                     </a>
                   )}
                 </div>
