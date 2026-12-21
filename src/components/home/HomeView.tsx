@@ -12,6 +12,7 @@ import { CommunitySection } from "./CommunitySection";
 import type { FeatureIcon, HomeSection, SiteSettings } from "@/lib/siteTypes";
 import type { PlanDef } from "@/lib/features";
 import type { CommunityFeed } from "@/lib/community";
+import type { CommunityStarter } from "@/lib/communityStarters";
 
 export const ICONS: Record<FeatureIcon, typeof ScanFace> = {
   "scan-face": ScanFace, wand: Wand2, shield: ShieldCheck, palette: Palette, sparkles: Sparkles, chart: BarChart3,
@@ -53,6 +54,7 @@ export function HomeView({
   userId,
   plans = [],
   communityFeed,
+  starters,
   editable,
   selected,
   scope = "platform",
@@ -64,6 +66,7 @@ export function HomeView({
   userId?: string;
   plans?: PlanDef[];
   communityFeed?: CommunityFeed;
+  starters?: CommunityStarter[];
   editable?: boolean;
   selected?: string | null;
   scope?: "platform" | "portal";
@@ -424,6 +427,7 @@ export function HomeView({
                 defaultSort={s.defaultSort}
                 limit={s.limit}
                 initialFeed={communityFeed}
+                starters={starters}
                 editable={editable}
               />,
             );

@@ -15,7 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import type { CommunityFeed, CommunityItem, CommunitySort } from "@/lib/community";
-import { COMMUNITY_STARTERS, starterPreviewSvg } from "@/lib/communityStarters";
+import { DEFAULT_STARTER_TEMPLATES, type CommunityStarter } from "@/lib/communityStarters";
 import { COMMUNITY_CATEGORIES } from "@/lib/types";
 import { cx } from "../ui";
 
@@ -71,6 +71,7 @@ export function CommunitySection({
   defaultSort = "trending",
   limit = 6,
   initialFeed,
+  starters = DEFAULT_STARTER_TEMPLATES,
   fullPage = false,
   editable = false,
 }: {
@@ -80,6 +81,7 @@ export function CommunitySection({
   defaultSort?: CommunitySort;
   limit?: number;
   initialFeed?: CommunityFeed;
+  starters?: CommunityStarter[];
   fullPage?: boolean;
   editable?: boolean;
 }) {
@@ -403,9 +405,10 @@ export function CommunitySection({
         )}
       </div>
 
-      {/* Curated Vietnamese Seasonal & Event Starters (16 ready-to-use templates) */}
+      {/* Curated Real Graphic-Design Starters (Admin-managed in /admin/templates) */}
       {(() => {
-        const filteredStarters = COMMUNITY_STARTERS.filter((st) => {
+        const filteredStarters = (starters || []).filter((st) => {
+          if (st.visible === false) return false;
           if (type !== "all" && st.type !== type) return false;
           if (category !== "all" && st.category !== category) return false;
           if (q.trim()) {
@@ -424,14 +427,14 @@ export function CommunitySection({
           <div className="mt-12">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-brand">Kho mẫu có sẵn · 1 chạm dùng ngay</div>
+                <div className="text-xs font-semibold uppercase tracking-wider text-brand">Kho mẫu đồ hoạ · 1 chạm dùng ngay</div>
                 <h3 className="mt-1 text-xl font-bold tracking-[-0.02em] text-ink">
-                  {fullPage ? `16 mẫu theo dịp lễ & sự kiện Việt Nam (${filteredStarters.length})` : "Mẫu gợi ý theo dịp lễ & sự kiện Việt Nam"}
+                  {fullPage ? `Kho mẫu thiết kế sẵn (${filteredStarters.length})` : "Mẫu thiết kế nổi bật theo sự kiện"}
                 </h3>
               </div>
               {!fullPage && (
                 <Link href={editable ? "#" : "/community"} className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline">
-                  Xem trọn bộ 16 mẫu <ArrowRight className="size-3.5" />
+                  Xem toàn bộ kho mẫu <ArrowRight className="size-3.5" />
                 </Link>
               )}
             </div>
@@ -440,20 +443,22 @@ export function CommunitySection({
                 <Link
                   key={st.id}
                   href={editable ? "#" : `/dashboard/new?starter=${st.id}`}
-                  className="group flex items-center gap-3.5 rounded-2xl border border-line bg-white p-3.5 shadow-soft transition hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-lift"
+                  className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-soft transition hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-lift"
                 >
-                  <div className="checker size-20 shrink-0 overflow-hidden rounded-xl border border-line/70 bg-white p-1">
+                  <div className="checker relative aspect-square overflow-hidden bg-surface-2 p-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={starterPreviewSvg(st)} alt={st.title} loading="lazy" className="size-full object-contain transition duration-300 group-hover:scale-105" />
+                    <img src={st.frameUrl} alt={st.title} loading="lazy" className="size-full rounded-xl object-contain transition duration-500 group-hover:scale-[1.04]" />
+                    <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-0.5 text-[10.5px] font-semibold text-brand shadow-sm backdrop-blur-sm">
+                      {st.badge}
+                    </span>
+                    <span className="absolute right-3 top-3 rounded-full bg-ink/75 px-2.5 py-0.5 text-[10.5px] font-semibold text-white backdrop-blur-sm">
+                      {st.type === "invitation" ? "Thiệp mời" : "Frame Avatar"}
+                    </span>
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10.5px] font-semibold text-brand">{st.badge}</span>
-                      <span className="text-[10.5px] text-ink-3">{st.type === "invitation" ? "Thiệp mời" : "Frame"}</span>
-                    </div>
-                    <div className="mt-1 line-clamp-2 text-sm font-semibold text-ink group-hover:text-brand">{st.title}</div>
-                    <div className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-ink-3 group-hover:text-brand">
-                      Dùng mẫu này <ArrowRight className="size-3" />
+                  <div className="flex items-center justify-between gap-2 p-3.5">
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-semibold text-ink group-hover:text-brand">{st.title}</div>
+                      <div className="mt-0.5 text-xs text-ink-3">Dùng ngay mẫu này →</div>
                     </div>
                   </div>
                 </Link>

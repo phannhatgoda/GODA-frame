@@ -5,6 +5,7 @@ import { CommunitySection } from "@/components/home/CommunitySection";
 import { getUser } from "@/lib/auth";
 import { getCommunityFeed } from "@/lib/community";
 import { getSite } from "@/lib/site";
+import { getStarterTemplates } from "@/lib/starterTemplates";
 
 export const metadata = {
   title: "Cộng đồng & Bảng xếp hạng — Khung Avatar & Thiệp mời đang hot",
@@ -14,10 +15,11 @@ export const metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function CommunityPage() {
-  const [user, site, feed] = await Promise.all([
+  const [user, site, feed, starters] = await Promise.all([
     getUser(),
     getSite(),
     getCommunityFeed({ sort: "trending", limit: 36 }),
+    getStarterTemplates(),
   ]);
 
   const brand = {
@@ -69,6 +71,7 @@ export default async function CommunityPage() {
         defaultSort="trending"
         limit={36}
         initialFeed={feed}
+        starters={starters}
         fullPage
       />
     </div>

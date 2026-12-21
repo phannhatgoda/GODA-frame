@@ -5,6 +5,7 @@ import { getUser } from "@/lib/auth";
 import { getCommunityFeed } from "@/lib/community";
 import { getPlans } from "@/lib/plans";
 import { getAccess, getSite } from "@/lib/site";
+import { getStarterTemplates } from "@/lib/starterTemplates";
 import type { SiteSettings } from "@/lib/siteTypes";
 
 async function isKhungHinhHost() {
@@ -29,13 +30,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Home() {
-  const [kh, user, site, access, plans, communityFeed] = await Promise.all([
+  const [kh, user, site, access, plans, communityFeed, starters] = await Promise.all([
     isKhungHinhHost(),
     getUser(),
     getSite(),
     getAccess(),
     getPlans(),
     getCommunityFeed({ sort: "trending", limit: 6 }).catch(() => undefined),
+    getStarterTemplates().catch(() => undefined),
   ]);
 
   let effectiveSite: SiteSettings = site;
@@ -88,6 +90,7 @@ export default async function Home() {
         userId={user?.id}
         plans={plans}
         communityFeed={communityFeed}
+        starters={starters}
         signupOpen={access.allowSignup}
       />
     </>

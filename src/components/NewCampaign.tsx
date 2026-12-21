@@ -111,10 +111,10 @@ export function NewCampaign({ canInvite, premium, canAiCreator = false, starter 
           themePatch: designedFrame?.palette.primary
             ? { ...(themePatch ?? {}), ...designedFrame.palette }
             : themePatch,
-          frameUrl: designedFrame?.url,
-          frameWidth: designedFrame?.width,
-          frameHeight: designedFrame?.height,
-          photoSlot: designedFrame?.photo,
+          frameUrl: designedFrame?.url ?? starter?.frameUrl,
+          frameWidth: designedFrame?.width ?? starter?.width,
+          frameHeight: designedFrame?.height ?? starter?.height,
+          photoSlot: designedFrame?.photo ?? starter?.photoSlot,
         },
       });
       router.push(`/dashboard/c/${r.id}`);
