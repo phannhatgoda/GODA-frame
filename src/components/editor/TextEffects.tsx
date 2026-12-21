@@ -47,28 +47,28 @@ export function TextEffectsPanel({ t, upd }: { t: TextField; upd: (p: Partial<Te
   const needsColor = ["shadow", "outline", "neon", "echo", "splice", "background", "3d"].includes(t.effect);
   const colorLabel: Partial<Record<TextEffect, string>> = { shadow: "Màu bóng", outline: "Màu viền", neon: "Màu phát sáng", echo: "Màu vọng", splice: "Màu lớp tách", background: "Màu nền chữ", "3d": "Màu khối 3D" };
   return (
-    <div className="space-y-4 rounded-2xl border border-line bg-stone-50/60 p-4 sm:col-span-2">
-      <div className="flex items-center justify-between">
+    <div className="space-y-3.5 rounded-2xl border border-line bg-stone-50/60 p-3.5">
+      <div className="flex items-center justify-between gap-2">
         <div className="text-sm font-semibold">Hiệu ứng chữ</div>
-        <span className="text-xs text-ink-3">Áp dụng cả khi xuất ảnh</span>
+        <span className="text-[11px] text-ink-3">Áp dụng cả khi xuất ảnh</span>
       </div>
-      <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+      <div className="grid grid-cols-3 gap-1.5">
         {TEXT_EFFECTS.map((e) => (
-          <button key={e} type="button" onClick={() => upd({ effect: e })} className={cx("rounded-xl border-2 p-1 text-center transition", t.effect === e ? "border-brand bg-white" : "border-transparent hover:border-line")}>
-            <FxSwatch t={t} effect={e} dark={darkText} size={26} />
+          <button key={e} type="button" onClick={() => upd({ effect: e })} className={cx("min-w-0 cursor-pointer rounded-xl border-2 p-1 text-center transition", t.effect === e ? "border-brand bg-white" : "border-transparent hover:border-line")}>
+            <FxSwatch t={t} effect={e} dark={darkText} size={24} />
             <span className="mt-1 block truncate text-[11px] font-medium text-ink-2">{EFFECT_LABEL[e]}</span>
           </button>
         ))}
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="space-y-3">
         {needsColor && (
           <Field label={colorLabel[t.effect] || "Màu hiệu ứng"}>
-            <div className="flex items-center gap-2 rounded-xl border border-line bg-white p-1.5"><input type="color" value={t.effectColor} onChange={(e) => upd({ effectColor: e.target.value })} className="h-8 w-10" /><span className="font-mono text-xs text-ink-3">{t.effectColor}</span></div>
+            <div className="flex items-center gap-2 rounded-xl border border-line bg-white p-1.5"><input type="color" value={t.effectColor} onChange={(e) => upd({ effectColor: e.target.value })} className="h-7 w-9 shrink-0" /><span className="truncate font-mono text-xs text-ink-3">{t.effectColor}</span></div>
           </Field>
         )}
         {t.effect === "gradient" && (
           <Field label="Màu kết thúc gradient">
-            <div className="flex items-center gap-2 rounded-xl border border-line bg-white p-1.5"><input type="color" value={t.gradientTo} onChange={(e) => upd({ gradientTo: e.target.value })} className="h-8 w-10" /><span className="font-mono text-xs text-ink-3">{t.color} → {t.gradientTo}</span></div>
+            <div className="flex items-center gap-2 rounded-xl border border-line bg-white p-1.5"><input type="color" value={t.gradientTo} onChange={(e) => upd({ gradientTo: e.target.value })} className="h-7 w-9 shrink-0" /><span className="truncate font-mono text-xs text-ink-3">{t.color} → {t.gradientTo}</span></div>
           </Field>
         )}
         {t.effect !== "none" && (

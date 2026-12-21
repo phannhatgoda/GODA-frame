@@ -302,22 +302,22 @@ export function SiteEditor({ initial, defaults, scope, endpoint, previewSrc, ogP
                 <Textarea rows={3} value={site.login.desc} onChange={(e) => setLogin({ desc: e.target.value })} maxLength={300} />
               </Field>
               <ImageField label="Ảnh minh hoạ riêng" value={site.login.imageUrl} onChange={(u) => setLogin({ imageUrl: u })} hint="Để trống: dùng 2 thẻ frame mẫu mặc định." wide />
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-3 gap-2">
                 <Field label="Màu nền">
-                  <div className="flex items-center gap-1.5 rounded-xl border border-line p-1.5">
-                    <input type="color" value={site.login.bgColor} onChange={(e) => setLogin({ bgColor: e.target.value })} className="h-7 w-8" />
+                  <div className="flex min-w-0 items-center gap-1.5 rounded-xl border border-line p-1.5">
+                    <input type="color" value={site.login.bgColor} onChange={(e) => setLogin({ bgColor: e.target.value })} className="h-7 w-7 shrink-0" />
                     <span className="truncate font-mono text-[11px] text-ink-3">{site.login.bgColor}</span>
                   </div>
                 </Field>
                 <Field label="Màu chữ">
-                  <div className="flex items-center gap-1.5 rounded-xl border border-line p-1.5">
-                    <input type="color" value={site.login.textColor} onChange={(e) => setLogin({ textColor: e.target.value })} className="h-7 w-8" />
+                  <div className="flex min-w-0 items-center gap-1.5 rounded-xl border border-line p-1.5">
+                    <input type="color" value={site.login.textColor} onChange={(e) => setLogin({ textColor: e.target.value })} className="h-7 w-7 shrink-0" />
                     <span className="truncate font-mono text-[11px] text-ink-3">{site.login.textColor}</span>
                   </div>
                 </Field>
                 <Field label="Điểm nhấn">
-                  <div className="flex items-center gap-1.5 rounded-xl border border-line p-1.5">
-                    <input type="color" value={site.login.accentColor} onChange={(e) => setLogin({ accentColor: e.target.value })} className="h-7 w-8" />
+                  <div className="flex min-w-0 items-center gap-1.5 rounded-xl border border-line p-1.5">
+                    <input type="color" value={site.login.accentColor} onChange={(e) => setLogin({ accentColor: e.target.value })} className="h-7 w-7 shrink-0" />
                     <span className="truncate font-mono text-[11px] text-ink-3">{site.login.accentColor}</span>
                   </div>
                 </Field>

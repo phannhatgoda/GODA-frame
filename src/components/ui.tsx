@@ -17,7 +17,7 @@ export function Button({ variant = "primary", size = "md", loading, className, c
       {...p}
       disabled={disabled || loading}
       className={cx(
-        "inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl font-medium transition-all duration-150 select-none",
+        "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl font-medium transition-all duration-150 select-none",
         "active:scale-[.985] disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
         size === "sm" && "h-8 px-3 text-[13px]",
         size === "md" && "h-10 px-4 text-sm",
@@ -41,7 +41,7 @@ export function Input({ className, ...p }: InputHTMLAttributes<HTMLInputElement>
     <input
       {...p}
       className={cx(
-        "h-11 w-full rounded-xl border border-line bg-white px-3.5 text-[15px] text-ink outline-none transition placeholder:text-ink-3/65",
+        "h-11 w-full min-w-0 rounded-xl border border-line bg-white px-3.5 text-[15px] text-ink outline-none transition placeholder:text-ink-3/65",
         "hover:border-ink-3/40 focus:border-brand focus:ring-4 focus:ring-brand/12",
         className,
       )}
@@ -72,7 +72,7 @@ export function Select({ className, children, ...p }: SelectHTMLAttributes<HTMLS
   return (
     <select
       {...p}
-      className={cx("h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink outline-none transition hover:border-ink-3/40 focus:border-brand focus:ring-4 focus:ring-brand/12", className)}
+      className={cx("h-10 w-full min-w-0 rounded-xl border border-line bg-white px-3 text-sm text-ink outline-none transition hover:border-ink-3/40 focus:border-brand focus:ring-4 focus:ring-brand/12", className)}
     >
       {children}
     </select>
@@ -81,7 +81,7 @@ export function Select({ className, children, ...p }: SelectHTMLAttributes<HTMLS
 
 export function Field({ label, hint, children, className }: { label: string; hint?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <label className={cx("block", className)}>
+    <label className={cx("block min-w-0", className)}>
       <span className="mb-1.5 block text-[13px] font-medium text-ink-2">{label}</span>
       {children}
       {hint && <span className="mt-1.5 block text-xs text-ink-3">{hint}</span>}
@@ -131,14 +131,14 @@ export function Switch({ checked, onChange, disabled }: { checked: boolean; onCh
 
 export function Segmented<T extends string>({ value, onChange, options, className }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; className?: string }) {
   return (
-    <div className={cx("inline-flex rounded-xl bg-surface-2 p-1 ring-1 ring-inset ring-line/70", className)}>
+    <div className={cx("flex max-w-full flex-wrap gap-0.5 rounded-xl bg-surface-2 p-1 ring-1 ring-inset ring-line/70", className)}>
       {options.map((o) => (
         <button
           type="button"
           key={o.value}
           onClick={() => onChange(o.value)}
           className={cx(
-            "flex-1 cursor-pointer rounded-lg px-3 py-1.5 text-[13px] font-medium transition-all whitespace-nowrap",
+            "min-w-0 flex-1 cursor-pointer truncate rounded-lg px-2 py-1.5 text-center text-xs font-medium transition-all",
             value === o.value ? "bg-white text-ink shadow-[0_1px_2px_rgb(17_17_16/.08)]" : "text-ink-3 hover:text-ink",
           )}
         >

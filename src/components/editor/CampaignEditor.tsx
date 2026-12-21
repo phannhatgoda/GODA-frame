@@ -598,11 +598,11 @@ function FrameTab({
         </div>
 
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <Button variant="secondary" size="sm" onClick={onOpenDesigner} className="w-full justify-center">
-            <Sparkles className="size-3.5 text-brand" /> AI vẽ khung / mẫu
+          <Button variant="secondary" size="sm" onClick={onOpenDesigner} className="w-full justify-center px-2.5 text-xs">
+            <Sparkles className="size-3.5 shrink-0 text-brand" /> AI vẽ khung
           </Button>
-          <Button variant="secondary" size="sm" onClick={onAnalyzeLayout} loading={analyzing} className="w-full justify-center">
-            <ScanSearch className="size-3.5 text-brand" /> AI quét vùng ảnh/chữ
+          <Button variant="secondary" size="sm" onClick={onAnalyzeLayout} loading={analyzing} className="w-full justify-center px-2.5 text-xs">
+            <ScanSearch className="size-3.5 shrink-0 text-brand" /> AI quét vùng
           </Button>
         </div>
 
@@ -639,27 +639,27 @@ function FrameTab({
               <Switch checked={cfg.photo.enabled} onChange={(v) => setConfig({ photo: { ...cfg.photo, enabled: v } })} />
             </div>
             {cfg.photo.enabled && (
-              <div className="grid gap-3.5">
+              <div className="space-y-3.5">
                 <Field label="Hình dạng vùng ảnh">
                   <Segmented className="w-full" value={cfg.photo.shape} onChange={(v) => setConfig({ photo: { ...cfg.photo, shape: v } })} options={[{ value: "rect", label: "Vuông" }, { value: "rounded", label: "Bo góc" }, { value: "circle", label: "Tròn" }]} />
                 </Field>
                 <Field label="Lớp ảnh" hint="'Dưới frame' cho PNG trong suốt">
                   <Segmented className="w-full" value={cfg.photo.layer} onChange={(v) => setConfig({ photo: { ...cfg.photo, layer: v } })} options={[{ value: "below", label: "Dưới frame" }, { value: "above", label: "Trên frame" }]} />
                 </Field>
-                <div className="grid grid-cols-4 gap-2 sm:col-span-2">
+                <div className="grid grid-cols-4 gap-2">
                   {(["x", "y", "w", "h"] as const).map((k) => (
                     <Field key={k} label={k.toUpperCase()}>
-                      <Input type="number" value={Math.round(cfg.photo[k])} onChange={(e) => setConfig({ photo: { ...cfg.photo, [k]: Math.max(k === "w" || k === "h" ? 20 : -5000, +e.target.value || 0) } })} className="h-9 text-sm" />
+                      <Input type="number" value={Math.round(cfg.photo[k])} onChange={(e) => setConfig({ photo: { ...cfg.photo, [k]: Math.max(k === "w" || k === "h" ? 20 : -5000, +e.target.value || 0) } })} className="h-9 px-2 text-center text-xs" />
                     </Field>
                   ))}
                 </div>
 
                 {/* AI Slot Background Eraser / Hole Punch */}
-                <div className="space-y-3 rounded-2xl border border-line bg-canvas p-4 sm:col-span-2">
+                <div className="space-y-3 rounded-2xl border border-line bg-canvas p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-1.5 text-sm font-semibold text-ink">
-                        <Eraser className="size-4 text-brand" /> AI xoá nền vùng ảnh (Đục lỗ trong suốt)
+                        <Eraser className="size-4 shrink-0 text-brand" /> AI xoá nền vùng ảnh (Đục lỗ trong suốt)
                       </div>
                       <p className="mt-0.5 text-xs text-ink-3">
                         Dùng khi ảnh tải lên là JPG hoặc có ô trống chưa xoá nền — AI sẽ đục lỗ trong suốt đúng vùng bạn chọn.
@@ -667,14 +667,14 @@ function FrameTab({
                     </div>
                   </div>
 
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-3">
                     <Field label="Chế độ xoá nền">
                       <Segmented
                         className="w-full"
                         value={cutMode}
                         onChange={setCutMode}
                         options={[
-                          { value: "smart", label: "AI nhận diện nền ô" },
+                          { value: "smart", label: "AI nhận diện nền" },
                           { value: "exact", label: "Đục lỗ đúng hình" },
                         ]}
                       />
@@ -687,7 +687,7 @@ function FrameTab({
                           max={72}
                           value={tolerance}
                           onChange={(e) => setTolerance(+e.target.value)}
-                          className="mt-3 w-full"
+                          className="mt-2 w-full"
                         />
                       </Field>
                     ) : (
@@ -698,7 +698,7 @@ function FrameTab({
                           max={10}
                           value={feather}
                           onChange={(e) => setFeather(+e.target.value)}
-                          className="mt-3 w-full"
+                          className="mt-2 w-full"
                         />
                       </Field>
                     )}
@@ -721,9 +721,11 @@ function FrameTab({
         )}
 
         {sel && (
-          <div className="mt-5 grid gap-4 border-t border-line pt-5 sm:grid-cols-2">
-            <Field label="Nhãn hiển thị cho khách"><Input value={sel.label} onChange={(e) => updText(sel.id, { label: e.target.value })} /></Field>
-            <Field label="Gợi ý (placeholder)"><Input value={sel.placeholder} onChange={(e) => updText(sel.id, { placeholder: e.target.value })} /></Field>
+          <div className="mt-4 space-y-3.5 border-t border-line pt-4">
+            <div className="grid grid-cols-2 gap-2.5">
+              <Field label="Nhãn hiển thị"><Input className="h-9 text-sm" value={sel.label} onChange={(e) => updText(sel.id, { label: e.target.value })} /></Field>
+              <Field label="Gợi ý (placeholder)"><Input className="h-9 text-sm" value={sel.placeholder} onChange={(e) => updText(sel.id, { placeholder: e.target.value })} /></Field>
+            </div>
             <Field label="Font chữ">
               <Select value={sel.font} onChange={(e) => updText(sel.id, { font: e.target.value as FontId })}>
                 {(Object.keys(FONTS) as FontId[]).map((f) => <option key={f} value={f}>{FONTS[f].label}</option>)}
@@ -746,7 +748,7 @@ function FrameTab({
             </Field>
             <Field label="Giá trị mặc định" hint="Để trống nếu khách tự nhập"><Input value={sel.defaultValue} onChange={(e) => updText(sel.id, { defaultValue: e.target.value })} /></Field>
             <TextEffectsPanel t={sel} upd={(p) => updText(sel.id, p)} />
-            <div className="flex flex-wrap items-center gap-5 sm:col-span-2">
+            <div className="flex flex-wrap items-center gap-4 pt-1">
               <label className="flex items-center gap-2 text-sm"><Switch checked={sel.uppercase} onChange={(v) => updText(sel.id, { uppercase: v })} /> In hoa</label>
               <label className="flex items-center gap-2 text-sm"><Switch checked={sel.required} onChange={(v) => updText(sel.id, { required: v })} /> Bắt buộc</label>
               <Button variant="danger" size="sm" className="ml-auto" onClick={() => { setConfig({ texts: cfg.texts.filter((t) => t.id !== sel.id) }); setSelected(null); }}><Trash2 className="size-3.5" /> Xoá trường</Button>
@@ -776,16 +778,25 @@ function FrameTab({
         </div>
       </section>
 
-      <section className="grid gap-4 rounded-2xl border border-line bg-white p-5 shadow-soft sm:grid-cols-3">
-        <Field label="Màu nền canvas" hint="Hiện ở vùng trong suốt">
-          <div className="flex items-center gap-2"><input type="color" value={cfg.bgFill} onChange={(e) => setConfig({ bgFill: e.target.value })} className="h-10 w-12" /><span className="font-mono text-xs text-ink-3">{cfg.bgFill}</span></div>
-        </Field>
-        <Field label="Định dạng tải về">
-          <Segmented className="w-full" value={cfg.format} onChange={(v) => setConfig({ format: v })} options={[{ value: "png", label: "PNG" }, { value: "jpg", label: "JPG (nhẹ)" }]} />
-        </Field>
-        <Field label="Ghi nhận tên khách" hint="Lưu tên đã nhập vào thống kê">
+      <section className="space-y-4 rounded-2xl border border-line bg-white p-4 shadow-soft">
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Màu nền canvas" hint="Hiện ở vùng trong suốt">
+            <div className="flex items-center gap-2 rounded-xl border border-line p-1.5">
+              <input type="color" value={cfg.bgFill} onChange={(e) => setConfig({ bgFill: e.target.value })} className="h-7 w-9 shrink-0" />
+              <span className="truncate font-mono text-xs text-ink-3">{cfg.bgFill}</span>
+            </div>
+          </Field>
+          <Field label="Định dạng tải về">
+            <Segmented className="w-full" value={cfg.format} onChange={(v) => setConfig({ format: v })} options={[{ value: "png", label: "PNG" }, { value: "jpg", label: "JPG (nhẹ)" }]} />
+          </Field>
+        </div>
+        <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
+          <div>
+            <div className="text-sm font-medium text-ink">Ghi nhận tên khách</div>
+            <div className="text-xs text-ink-3">Lưu tên đã nhập vào thống kê</div>
+          </div>
           <Switch checked={cfg.collectNames} onChange={(v) => setConfig({ collectNames: v })} />
-        </Field>
+        </div>
       </section>
     </div>
   );
@@ -956,7 +967,7 @@ function ThemeTab({ title, frameUrl, theme, setTheme, perms, others, type }: { t
       <section className="rounded-2xl border border-line bg-white p-5 shadow-soft">
         <h3 className="font-semibold">Giao diện mẫu</h3>
         <p className="text-sm text-ink-3">Chọn mẫu sẽ áp bảng màu gợi ý — bạn vẫn tuỳ biến lại được bên dưới.</p>
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-2.5">
           {(Object.keys(TEMPLATES) as TemplateId[]).map((id) => {
             const locked = TEMPLATES[id].premium && !perms.premiumTemplates;
             return (
@@ -983,10 +994,10 @@ function ThemeTab({ title, frameUrl, theme, setTheme, perms, others, type }: { t
             </button>
           ))}
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-2.5">
           {([["primary", "Màu chủ đạo"], ["secondary", "Màu phụ"], ["background", "Màu nền"], ["text", "Màu chữ"]] as const).map(([k, l]) => (
             <Field key={k} label={l}>
-              <div className="flex items-center gap-2 rounded-xl border border-line p-1.5"><input type="color" value={theme[k]} onChange={(e) => setTheme({ [k]: e.target.value })} className="h-8 w-10" /><span className="font-mono text-xs text-ink-3">{theme[k]}</span></div>
+              <div className="flex items-center gap-2 rounded-xl border border-line p-1.5"><input type="color" value={theme[k]} onChange={(e) => setTheme({ [k]: e.target.value })} className="h-7 w-9 shrink-0" /><span className="truncate font-mono text-xs text-ink-3">{theme[k]}</span></div>
             </Field>
           ))}
         </div>
@@ -994,15 +1005,17 @@ function ThemeTab({ title, frameUrl, theme, setTheme, perms, others, type }: { t
           <Segmented<BgStyle> className="w-full" value={theme.bgStyle} onChange={(v) => setTheme({ bgStyle: v })} options={[{ value: "solid", label: "Màu trơn" }, { value: "gradient", label: "Gradient" }, { value: "mesh", label: "Mesh" }, { value: "image", label: "Ảnh nền" }]} />
         </Field>
         {theme.bgStyle === "image" && !theme.coverUrl && <p className="mt-2 text-xs text-amber-700">Tải “Ảnh bìa” bên dưới để dùng làm ảnh nền.</p>}
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <Field label="Font chữ trang">
-            <Select value={theme.font} onChange={(e) => setTheme({ font: e.target.value as FontId })}>
-              {(Object.keys(FONTS) as FontId[]).map((f) => <option key={f} value={f}>{FONTS[f].label}</option>)}
-            </Select>
-          </Field>
-          <Field label={`Bo góc: ${theme.radius}px`}>
-            <input type="range" min={0} max={36} value={theme.radius} onChange={(e) => setTheme({ radius: +e.target.value })} className="mt-3 w-full" />
-          </Field>
+        <div className="mt-4 space-y-3.5">
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Font chữ trang">
+              <Select value={theme.font} onChange={(e) => setTheme({ font: e.target.value as FontId })}>
+                {(Object.keys(FONTS) as FontId[]).map((f) => <option key={f} value={f}>{FONTS[f].label}</option>)}
+              </Select>
+            </Field>
+            <Field label={`Bo góc: ${theme.radius}px`}>
+              <input type="range" min={0} max={36} value={theme.radius} onChange={(e) => setTheme({ radius: +e.target.value })} className="mt-3 w-full" />
+            </Field>
+          </div>
           <ImagePick label="Logo" value={theme.logoUrl} onChange={(u) => setTheme({ logoUrl: u })} hint="PNG nền trong suốt" />
           <ImagePick label="Ảnh bìa / ảnh nền" value={theme.coverUrl} onChange={(u) => setTheme({ coverUrl: u })} hint="Dải bìa của mẫu Bold, kiểu nền “Ảnh nền” & ảnh khi chia sẻ link" />
         </div>
@@ -1028,10 +1041,10 @@ function ThemeTab({ title, frameUrl, theme, setTheme, perms, others, type }: { t
         <div className="mt-3 space-y-2">
           {theme.links.length === 0 && <p className="text-sm text-ink-3">Thêm link website, fanpage, đăng ký sự kiện, chỉ đường…</p>}
           {theme.links.map((l, i) => (
-            <div key={i} className="flex gap-2">
-              <Input className="h-10 w-36 text-sm" value={l.label} onChange={(e) => setTheme({ links: theme.links.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) })} />
-              <Input className="h-10 text-sm" value={l.url} onChange={(e) => setTheme({ links: theme.links.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)) })} />
-              <Button variant="ghost" size="sm" className="h-10" onClick={() => setTheme({ links: theme.links.filter((_, j) => j !== i) })}><Trash2 className="size-4" /></Button>
+            <div key={i} className="flex min-w-0 items-center gap-2">
+              <Input className="h-9 w-28 shrink-0 px-2.5 text-xs" value={l.label} onChange={(e) => setTheme({ links: theme.links.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) })} />
+              <Input className="h-9 min-w-0 flex-1 px-2.5 text-xs" value={l.url} onChange={(e) => setTheme({ links: theme.links.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)) })} />
+              <Button variant="ghost" size="sm" className="h-9 px-2" onClick={() => setTheme({ links: theme.links.filter((_, j) => j !== i) })}><Trash2 className="size-4" /></Button>
             </div>
           ))}
         </div>
@@ -1042,25 +1055,27 @@ function ThemeTab({ title, frameUrl, theme, setTheme, perms, others, type }: { t
           <h3 className="font-semibold">Tự thiết kế</h3>
           <p className="text-sm text-ink-3">Tinh chỉnh chi tiết — áp dụng lên bất kỳ mẫu nào. Chọn mẫu “Tự thiết kế” để bắt đầu từ trang trắng.</p>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-3.5">
           <Field label="Kiểu khối (thanh công cụ, liên kết)">
             <Segmented className="w-full" value={ds.surface} onChange={(v) => setDesign({ surface: v })} options={[{ value: "auto", label: "Theo mẫu" }, { value: "glass", label: "Kính" }, { value: "solid", label: "Đặc" }, { value: "outline", label: "Viền" }, { value: "none", label: "Không" }]} />
           </Field>
           <Field label="Kiểu nút Tải về">
             <Segmented className="w-full" value={ds.button} onChange={(v) => setDesign({ button: v })} options={[{ value: "auto", label: "Theo mẫu" }, { value: "solid", label: "Đặc" }, { value: "pill", label: "Bo tròn" }, { value: "outline", label: "Viền" }]} />
           </Field>
-          <Field label="Căn lề nội dung">
-            <Segmented className="w-full" value={ds.align} onChange={(v) => setDesign({ align: v })} options={[{ value: "auto", label: "Trái" }, { value: "center", label: "Giữa" }]} />
-          </Field>
-          <Field label={`Cỡ tiêu đề: ${Math.round(ds.headlineScale * 100)}%`}>
-            <input type="range" min={0.7} max={1.6} step={0.05} value={ds.headlineScale} onChange={(e) => setDesign({ headlineScale: +e.target.value })} className="mt-3 w-full" />
-          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Căn lề nội dung">
+              <Segmented className="w-full" value={ds.align} onChange={(v) => setDesign({ align: v })} options={[{ value: "auto", label: "Trái" }, { value: "center", label: "Giữa" }]} />
+            </Field>
+            <Field label={`Cỡ tiêu đề: ${Math.round(ds.headlineScale * 100)}%`}>
+              <input type="range" min={0.7} max={1.6} step={0.05} value={ds.headlineScale} onChange={(e) => setDesign({ headlineScale: +e.target.value })} className="mt-3 w-full" />
+            </Field>
+          </div>
           <Field label="Độ đậm tiêu đề">
             <Segmented className="w-full" value={String(ds.headlineWeight)} onChange={(v) => setDesign({ headlineWeight: +v })} options={[{ value: "0", label: "Theo mẫu" }, { value: "400", label: "Thường" }, { value: "600", label: "Vừa" }, { value: "800", label: "Đậm" }, { value: "900", label: "Đen" }]} />
           </Field>
           {theme.bgStyle === "image" && (
             <Field label={`Độ phủ màu lên ảnh nền: ${ds.overlay}%`}>
-              <input type="range" min={0} max={90} value={ds.overlay} onChange={(e) => setDesign({ overlay: +e.target.value })} className="mt-3 w-full" />
+              <input type="range" min={0} max={90} value={ds.overlay} onChange={(e) => setDesign({ overlay: +e.target.value })} className="mt-2 w-full" />
             </Field>
           )}
         </div>
@@ -1286,24 +1301,26 @@ function ShareTab({ c, setC, setTheme, publicUrl, sharedDomains = [], setStatus 
         <p className="text-xs text-ink-3">Zalo/Facebook lưu đệm ảnh cũ — nếu đã chia sẻ link trước đó, dùng <a className="underline" href="https://developers.facebook.com/tools/debug/" target="_blank">Facebook Sharing Debugger</a> để làm mới.</p>
       </section>
 
-      <section className="grid gap-5 rounded-2xl border border-line bg-white p-5 shadow-soft sm:grid-cols-[180px_1fr]">
-        <div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {qr ? <img src={qr} alt="QR code" className="w-full rounded-xl border border-line" /> : <div className="shimmer aspect-square rounded-xl bg-stone-100" />}
-          <a href={qr} download={`qr-${c.slug}.png`} className="mt-2 flex h-9 items-center justify-center gap-1.5 rounded-xl border border-line text-xs font-semibold"><Download className="size-3.5" /> Tải QR</a>
-        </div>
-        <div>
-          <h3 className="font-semibold">QR code & link theo kênh</h3>
-          <p className="text-sm text-ink-3">In QR lên standee, backdrop sự kiện. Dùng link theo kênh để biết khách đến từ đâu.</p>
-          <div className="mt-4 space-y-2">
-            {channels.map((ch) => (
-              <div key={ch.k} className="flex items-center gap-2">
-                <span className="w-24 text-sm text-ink-2">{ch.label}</span>
-                <code className="min-w-0 flex-1 truncate rounded-lg bg-stone-100 px-2.5 py-1.5 text-xs">{activeUrl}?src={ch.k}</code>
-                <button onClick={() => copy(`${activeUrl}?src=${ch.k}`)} className="rounded-lg p-1.5 hover:bg-black/5"><Copy className="size-4" /></button>
-              </div>
-            ))}
+      <section className="space-y-4 overflow-hidden rounded-2xl border border-line bg-white p-4 shadow-soft">
+        <div className="flex items-start gap-3.5">
+          <div className="w-24 shrink-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {qr ? <img src={qr} alt="QR code" className="w-full rounded-xl border border-line" /> : <div className="shimmer aspect-square rounded-xl bg-stone-100" />}
+            <a href={qr} download={`qr-${c.slug}.png`} className="mt-1.5 flex h-8 items-center justify-center gap-1 rounded-lg border border-line text-[11px] font-semibold hover:bg-stone-50"><Download className="size-3" /> Tải QR</a>
           </div>
+          <div className="min-w-0 flex-1">
+            <h3 className="font-semibold">QR code & link theo kênh</h3>
+            <p className="mt-1 text-xs text-ink-3">In QR lên standee, backdrop sự kiện. Dùng link theo kênh để biết khách đến từ đâu.</p>
+          </div>
+        </div>
+        <div className="space-y-2 border-t border-line pt-3">
+          {channels.map((ch) => (
+            <div key={ch.k} className="flex min-w-0 items-center gap-2">
+              <span className="w-20 shrink-0 text-xs font-medium text-ink-2">{ch.label}</span>
+              <code className="min-w-0 flex-1 truncate rounded-lg bg-stone-100 px-2.5 py-1.5 text-[11px]">{activeUrl}?src={ch.k}</code>
+              <button type="button" onClick={() => copy(`${activeUrl}?src=${ch.k}`)} className="shrink-0 rounded-lg p-1.5 hover:bg-black/5" title="Sao chép"><Copy className="size-3.5" /></button>
+            </div>
+          ))}
         </div>
       </section>
 
