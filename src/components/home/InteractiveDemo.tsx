@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   BarChart3,
@@ -8,6 +8,8 @@ import {
   ExternalLink,
   ImagePlus,
   Mail,
+  Pause,
+  Play,
   RotateCcw,
   ScanFace,
   Sparkles,
@@ -141,6 +143,126 @@ export function InteractiveDemo({
   const [aiIdx, setAiIdx] = useState(0);
   const aiScene = AI_SCENARIOS[aiIdx];
 
+  // Scroll-triggered auto-walkthrough demo state
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(false);
+  const [autoPlay, setAutoPlay] = useState(true);
+  const [typingField, setTypingField] = useState<"name" | "role" | null>(null);
+
+  const stopAuto = useCallback(() => {
+    setAutoPlay(false);
+    setTypingField(null);
+  }, []);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        setInView(entries.some((e) => e.isIntersecting));
+      },
+      { threshold: 0.25 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!inView || !autoPlay || realCampaigns.length > 0 || customPhoto) return;
+    let cancelled = false;
+    const timers: number[] = [];
+    const wait = (ms: number) =>
+      new Promise<void>((resolve) => {
+        const id = window.setTimeout(() => resolve(), ms);
+        timers.push(id);
+      });
+
+    async function typeInto(setter: (v: string) => void, target: string, field: "name" | "role") {
+      setTypingField(field);
+      setter("");
+      for (let i = 1; i <= target.length; i++) {
+        if (cancelled) return;
+        setter(target.slice(0, i));
+        await wait(55);
+      }
+      setTypingField(null);
+    }
+
+    async function runLoop() {
+      const sampleGuests = [
+        { name: "Trần Hoàng Nam", role: "Giám đốc Marketing" },
+        { name: "Nguyễn Minh Anh", role: "Trưởng phòng Truyền thông" },
+      ];
+      let round = 0;
+
+      while (!cancelled) {
+        // 1. Tab Avatar: show face alignment snap, background swap, filter
+        setTab("avatar");
+        setFaceAligned(false);
+        setBgIdx(0);
+        setFilterIdx(0);
+        await wait(900);
+        if (cancelled) break;
+        setFaceAligned(true);
+        await wait(1100);
+        if (cancelled) break;
+        setBgIdx(1);
+        await wait(900);
+        if (cancelled) break;
+        setBgIdx(2);
+        setFilterIdx(1);
+        await wait(1200);
+        if (cancelled) break;
+
+        // 2. Tab Invitation: live typing into Name & Role synced with invitation card + text effects
+        const guest = sampleGuests[round % sampleGuests.length];
+        setTab("invitation");
+        setTextStyleIdx(0);
+        setGuestName("");
+        setGuestRole("");
+        await wait(450);
+        if (cancelled) break;
+        await typeInto(setGuestName, guest.name, "name");
+        if (cancelled) break;
+        await wait(250);
+        await typeInto(setGuestRole, guest.role, "role");
+        if (cancelled) break;
+        await wait(600);
+        if (cancelled) break;
+        setTextStyleIdx(2); // Vàng kim
+        await wait(900);
+        if (cancelled) break;
+        setTextStyleIdx(1); // Nổi khối
+        await wait(1100);
+        if (cancelled) break;
+
+        // 3. Tab AI Architect: cycle through scenarios
+        setTab("ai");
+        setAiIdx(0);
+        await wait(1500);
+        if (cancelled) break;
+        setAiIdx(1);
+        await wait(1500);
+        if (cancelled) break;
+        setAiIdx(2);
+        await wait(1600);
+        if (cancelled) break;
+
+        round++;
+      }
+    }
+
+    void runLoop();
+    return () => {
+      cancelled = true;
+      timers.forEach((id) => window.clearTimeout(id));
+      setTypingField(null);
+    };
+  }, [inView, autoPlay, realCampaigns.length, customPhoto]);
+
   function onPickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
     e.target.value = "";
@@ -243,15 +365,30 @@ export function InteractiveDemo({
   }
 
   return (
-    <div id="demo" className="scroll-mt-20 border-b border-line bg-canvas py-20 lg:py-24">
+    <div ref={sectionRef} id="demo" className="scroll-mt-20 border-b border-line bg-canvas py-20 lg:py-24">
       <div className="mx-auto max-w-6xl px-5 sm:px-6">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
-            {badge && (
-              <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1 text-xs font-medium text-ink-2">
-                <Sparkles className="size-3.5 text-brand" /> {badge}
-              </span>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {badge && (
+                <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1 text-xs font-medium text-ink-2">
+                  <Sparkles className="size-3.5 text-brand" /> {badge}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => setAutoPlay((v) => !v)}
+                className={cx(
+                  "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition",
+                  autoPlay
+                    ? "border-brand/35 bg-brand-50/70 text-brand"
+                    : "border-line bg-white text-ink-3 hover:text-ink",
+                )}
+              >
+                {autoPlay ? <Pause className="size-3" /> : <Play className="size-3" />}
+                {autoPlay ? "Đang trình diễn tự động" : "Xem trình diễn tự động"}
+              </button>
+            </div>
             {title && (
               <h2 className="mt-4 text-2xl font-bold leading-[1.15] tracking-[-0.028em] text-ink sm:text-[36px]">
                 {title}
@@ -273,7 +410,10 @@ export function InteractiveDemo({
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setTab(t.id)}
+                onClick={() => {
+                  stopAuto();
+                  setTab(t.id);
+                }}
                 className={cx(
                   "flex flex-1 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-[13px] font-medium transition sm:flex-initial",
                   tab === t.id ? "bg-ink text-white shadow-sm" : "text-ink-2 hover:bg-canvas hover:text-ink",
@@ -381,7 +521,10 @@ export function InteractiveDemo({
                         <button
                           key={f.id}
                           type="button"
-                          onClick={() => setFrameIdx(i)}
+                          onClick={() => {
+                            stopAuto();
+                            setFrameIdx(i);
+                          }}
                           className={cx(
                             "cursor-pointer rounded-xl border px-3 py-2.5 text-left text-xs font-medium transition",
                             frameIdx === i ? "border-brand bg-brand-50/50 text-ink" : "border-line bg-canvas text-ink-2 hover:bg-white",
@@ -396,7 +539,10 @@ export function InteractiveDemo({
                   <div className="grid gap-3 sm:grid-cols-2">
                     <button
                       type="button"
-                      onClick={() => setFaceAligned((v) => !v)}
+                      onClick={() => {
+                        stopAuto();
+                        setFaceAligned((v) => !v);
+                      }}
                       className={cx(
                         "flex cursor-pointer items-center justify-between rounded-xl border px-3.5 py-3 text-left transition",
                         faceAligned ? "border-brand bg-brand-50/50" : "border-line bg-canvas hover:bg-white",
@@ -415,7 +561,10 @@ export function InteractiveDemo({
 
                     <button
                       type="button"
-                      onClick={() => setBgIdx((i) => (i + 1) % BG_MODES.length)}
+                      onClick={() => {
+                        stopAuto();
+                        setBgIdx((i) => (i + 1) % BG_MODES.length);
+                      }}
                       className="flex cursor-pointer items-center justify-between rounded-xl border border-line bg-canvas px-3.5 py-3 text-left transition hover:border-brand/40 hover:bg-white"
                     >
                       <div>
@@ -435,7 +584,10 @@ export function InteractiveDemo({
                         <button
                           key={fl.id}
                           type="button"
-                          onClick={() => setFilterIdx(i)}
+                          onClick={() => {
+                            stopAuto();
+                            setFilterIdx(i);
+                          }}
                           className={cx(
                             "cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition",
                             filterIdx === i ? "border-ink bg-ink text-white" : "border-line bg-canvas text-ink-2 hover:bg-white",
@@ -463,14 +615,23 @@ export function InteractiveDemo({
                 <div className="relative aspect-[4/5] w-full max-w-[300px] overflow-hidden rounded-[22px] border border-line bg-[#FBF7F0] shadow-lift">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/samples/invitation-classic.svg" alt="Thiệp mời mẫu" className="size-full object-cover" />
-                  <div className="pointer-events-none absolute inset-x-6 bottom-[18%] text-center">
+                  {/* Exact blank slot between "Trân trọng kính mời" (47.4%) and gold divider line (59.3%) */}
+                  <div className="pointer-events-none absolute inset-x-7 top-[48.8%] bottom-[41.2%] flex flex-col items-center justify-center text-center">
                     <div
-                      className="truncate text-[22px] font-bold tracking-tight transition-all"
+                      className={cx(
+                        "max-w-full truncate font-serif text-[18px] font-bold leading-tight tracking-tight transition-all sm:text-[19px]",
+                        typingField === "name" && "after:ml-0.5 after:inline-block after:h-4 after:w-[1.5px] after:animate-pulse after:bg-brand after:align-middle",
+                      )}
                       style={TEXT_STYLES[textStyleIdx].style}
                     >
                       {guestName || "Tên khách mời"}
                     </div>
-                    <div className="mt-1 truncate text-xs font-medium text-amber-900/75">
+                    <div
+                      className={cx(
+                        "mt-0.5 max-w-full truncate text-[10.5px] font-medium leading-tight text-amber-900/80",
+                        typingField === "role" && "after:ml-0.5 after:inline-block after:h-3 after:w-[1.5px] after:animate-pulse after:bg-brand after:align-middle",
+                      )}
+                    >
                       {guestRole || "Chức danh / Đơn vị"}
                     </div>
                   </div>
@@ -494,18 +655,32 @@ export function InteractiveDemo({
                       <span className="mb-1 block text-xs font-medium text-ink-2">Thử nhập tên của bạn lên thiệp</span>
                       <input
                         value={guestName}
-                        onChange={(e) => setGuestName(e.target.value)}
+                        onFocus={stopAuto}
+                        onChange={(e) => {
+                          stopAuto();
+                          setGuestName(e.target.value);
+                        }}
                         maxLength={32}
-                        className="h-10 w-full rounded-xl border border-line bg-canvas px-3.5 text-sm text-ink outline-none transition focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand/10"
+                        className={cx(
+                          "h-10 w-full rounded-xl border bg-canvas px-3.5 text-sm text-ink outline-none transition focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand/10",
+                          typingField === "name" ? "border-brand bg-white ring-4 ring-brand/15" : "border-line",
+                        )}
                       />
                     </label>
                     <label className="block">
                       <span className="mb-1 block text-xs font-medium text-ink-2">Chức danh / Phòng ban</span>
                       <input
                         value={guestRole}
-                        onChange={(e) => setGuestRole(e.target.value)}
+                        onFocus={stopAuto}
+                        onChange={(e) => {
+                          stopAuto();
+                          setGuestRole(e.target.value);
+                        }}
                         maxLength={40}
-                        className="h-10 w-full rounded-xl border border-line bg-canvas px-3.5 text-sm text-ink outline-none transition focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand/10"
+                        className={cx(
+                          "h-10 w-full rounded-xl border bg-canvas px-3.5 text-sm text-ink outline-none transition focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand/10",
+                          typingField === "role" ? "border-brand bg-white ring-4 ring-brand/15" : "border-line",
+                        )}
                       />
                     </label>
                   </div>
@@ -517,7 +692,10 @@ export function InteractiveDemo({
                         <button
                           key={st.id}
                           type="button"
-                          onClick={() => setTextStyleIdx(i)}
+                          onClick={() => {
+                            stopAuto();
+                            setTextStyleIdx(i);
+                          }}
                           className={cx(
                             "cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium transition",
                             textStyleIdx === i ? "border-ink bg-ink text-white" : "border-line bg-canvas text-ink-2 hover:bg-white",
@@ -562,7 +740,10 @@ export function InteractiveDemo({
                         <button
                           key={sc.id}
                           type="button"
-                          onClick={() => setAiIdx(i)}
+                          onClick={() => {
+                            stopAuto();
+                            setAiIdx(i);
+                          }}
                           className={cx(
                             "cursor-pointer rounded-xl border px-3 py-2 text-xs font-medium transition",
                             aiIdx === i ? "border-brand bg-brand-50/60 text-brand" : "border-line bg-canvas text-ink-2 hover:bg-white",
