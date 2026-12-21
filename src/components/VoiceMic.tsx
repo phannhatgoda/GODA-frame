@@ -201,7 +201,7 @@ export function VoiceMic({
         onClick={listening ? stop : () => void start()}
         title={listening ? "Dừng ghi giọng nói" : "Nói tiếng Việt để ra lệnh cho AI"}
         className={cx(
-          "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition",
+          "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-medium transition",
           listening
             ? "border-red-400 bg-red-50 text-red-600 shadow-[0_0_0_3px_rgba(239,68,68,0.14)]"
             : "border-line bg-white text-ink-2 hover:border-brand/45 hover:text-brand",

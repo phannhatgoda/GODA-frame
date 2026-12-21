@@ -33,7 +33,7 @@ const AI_PRESETS = [
   "Chiến dịch tuyển dụng Thực tập sinh Tài năng 2026, phong cách trẻ trung",
 ];
 
-export function NewCampaign({ canInvite, premium }: { canInvite: boolean; premium: boolean }) {
+export function NewCampaign({ canInvite, premium, canAiCreator = false }: { canInvite: boolean; premium: boolean; canAiCreator?: boolean }) {
   const router = useRouter();
   const toast = useToast();
   const [type, setType] = useState<"avatar" | "invitation">("avatar");
@@ -113,7 +113,8 @@ export function NewCampaign({ canInvite, premium }: { canInvite: boolean; premiu
 
   return (
     <div className="space-y-6">
-      {/* v2 AI Quick Architect */}
+      {/* v2 AI Quick Architect (gated by aiCreator plan feature) */}
+      {canAiCreator && (
       <section className="relative overflow-hidden rounded-[22px] border border-line bg-white p-6 shadow-soft">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -227,6 +228,7 @@ export function NewCampaign({ canInvite, premium }: { canInvite: boolean; premiu
           </div>
         )}
       </section>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-6">

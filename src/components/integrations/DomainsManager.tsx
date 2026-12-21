@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Copy, ExternalLink, Globe, Loader2, Lock, RefreshCw, Trash2, XCircle } from "lucide-react";
@@ -42,7 +43,12 @@ export function DomainsManager({ domains, campaigns, sharedDomains = [], allowed
         <div className="rounded-2xl border border-dashed border-line bg-white p-10 text-center">
           <Lock className="mx-auto size-8 text-ink-3" />
           <h2 className="mt-3 text-lg font-semibold">Gói hiện tại chưa có Tên miền riêng</h2>
-          <p className="mt-1 text-ink-3">Dùng tên miền của doanh nghiệp (VD: <b>frame.congty.vn</b>) thay cho link GODA. Liên hệ GODA.MEDIA để nâng cấp.</p>
+          <p className="mt-1 text-ink-3">
+            Dùng tên miền của doanh nghiệp (VD: <b>frame.congty.vn</b>) thay cho link GODA.{" "}
+            <Link href="/#pricing" className="font-medium text-brand underline underline-offset-2 hover:text-brand-600">
+              Liên hệ GODA.MEDIA hoặc nâng cấp gói để mở tính năng.
+            </Link>
+          </p>
         </div>
       </div>
     );

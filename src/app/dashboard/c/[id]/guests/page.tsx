@@ -31,7 +31,10 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <p className="mt-2 text-sm text-ink-3">
             Nhập danh sách từ Google Sheet/Form, AI tự ghép cột thông tin, tự động tạo thiệp hàng loạt (tải file .zip) và tự động gửi email về hộp thư từng khách mời thuộc gói nâng cao.
           </p>
-          <div className="mt-6 flex justify-center gap-2">
+          <div className="mt-6 flex flex-wrap justify-center gap-2">
+            <Link href="/#pricing" className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-600">
+              <Crown className="size-4" /> Nâng cấp gói ngay
+            </Link>
             <Link href="/dashboard" className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-canvas px-4 text-sm font-medium text-ink">
               <Lock className="size-4 text-ink-3" /> Quay lại Dashboard
             </Link>

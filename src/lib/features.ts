@@ -8,6 +8,7 @@ export interface Features {
   aiFace: boolean;
   aiBackground: boolean;
   aiCaption: boolean;
+  aiCreator: boolean;
   premiumTemplates: boolean;
   removeBranding: boolean;
   whiteLabel: boolean;
@@ -23,7 +24,7 @@ export type FeatureKey = keyof Features;
 export const FEATURE_GROUPS: { title: string; keys: FeatureKey[] }[] = [
   { title: "Hạn mức", keys: ["maxCampaigns", "maxStorageMB", "maxDomains"] },
   { title: "Sản phẩm", keys: ["invitation", "premiumTemplates", "removeBranding", "whiteLabel"] },
-  { title: "AI", keys: ["aiFace", "aiBackground", "aiCaption"] },
+  { title: "AI", keys: ["aiFace", "aiBackground", "aiCaption", "aiCreator"] },
   { title: "Tích hợp & dữ liệu", keys: ["customDomain", "embed", "api", "exportCsv", "batchAutomation"] },
 ];
 
@@ -38,6 +39,7 @@ export const FEATURE_META: Record<FeatureKey, { label: string; hint: string; kin
   aiFace: { label: "AI căn khuôn mặt", hint: "Tự nhận diện & căn mặt vào khung", kind: "bool" },
   aiBackground: { label: "AI tách nền", hint: "Xoá phông, thay nền, xoá phông mờ", kind: "bool" },
   aiCaption: { label: "AI viết caption", hint: "Gợi ý caption đăng social", kind: "bool" },
+  aiCreator: { label: "AI thiết kế khung & chiến dịch", hint: "Trợ lý AI tạo chiến dịch, vẽ khung & tinh chỉnh bằng lệnh/giọng nói", kind: "bool" },
   customDomain: { label: "Tên miền riêng", hint: "frame.congty.vn qua CNAME", kind: "bool" },
   embed: { label: "Nhúng vào website", hint: "Mã iframe / widget cho landing page", kind: "bool" },
   api: { label: "API & API key", hint: "Lấy số liệu tự động qua REST API", kind: "bool" },
@@ -47,12 +49,12 @@ export const FEATURE_META: Record<FeatureKey, { label: string; hint: string; kin
 
 export const ALL_FEATURES: Features = {
   maxCampaigns: 9999, maxStorageMB: 100000, maxDomains: 100, invitation: true, aiFace: true, aiBackground: true,
-  aiCaption: true, premiumTemplates: true, removeBranding: true, whiteLabel: true, exportCsv: true, customDomain: true, embed: true, api: true, batchAutomation: true,
+  aiCaption: true, aiCreator: true, premiumTemplates: true, removeBranding: true, whiteLabel: true, exportCsv: true, customDomain: true, embed: true, api: true, batchAutomation: true,
 };
 
 export const NO_FEATURES: Features = {
   maxCampaigns: 0, maxStorageMB: 0, maxDomains: 0, invitation: false, aiFace: false, aiBackground: false,
-  aiCaption: false, premiumTemplates: false, removeBranding: false, whiteLabel: false, exportCsv: false, customDomain: false, embed: false, api: false, batchAutomation: false,
+  aiCaption: false, aiCreator: false, premiumTemplates: false, removeBranding: false, whiteLabel: false, exportCsv: false, customDomain: false, embed: false, api: false, batchAutomation: false,
 };
 
 export interface PlanDef {
@@ -73,7 +75,7 @@ export const DEFAULT_PLANS: PlanDef[] = [
   },
   {
     id: "pro", name: "Pro", price: "Liên hệ", description: "Cho phòng truyền thông nội bộ",
-    features: { ...ALL_FEATURES, maxCampaigns: 15, maxStorageMB: 500, maxDomains: 1, removeBranding: false, whiteLabel: false, api: false },
+    features: { ...ALL_FEATURES, maxCampaigns: 15, maxStorageMB: 500, maxDomains: 1, aiCreator: false, removeBranding: false, whiteLabel: false, api: false },
   },
   {
     id: "business", name: "Business", price: "Liên hệ", description: "White-label, tên miền & API",

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Lock } from "lucide-react";
 import { PageHeader } from "@/components/Shell";
 import { SiteEditor } from "@/components/admin/SiteEditor";
@@ -17,7 +18,12 @@ export default async function Page() {
         <div className="rounded-2xl border border-dashed border-line bg-white p-10 text-center">
           <Lock className="mx-auto size-8 text-ink-3" />
           <h2 className="mt-3 text-lg font-semibold">Gói hiện tại chưa có tính năng Thương hiệu riêng</h2>
-          <p className="mx-auto mt-1 max-w-lg text-ink-3">Tự đặt logo, màu chủ đạo, favicon, ảnh thumbnail khi chia sẻ và có trang chủ riêng liệt kê các chiến dịch — chạy trên tên miền của bạn. Liên hệ GODA.MEDIA để nâng cấp.</p>
+          <p className="mx-auto mt-1 max-w-lg text-ink-3">
+            Tự đặt logo, màu chủ đạo, favicon, ảnh thumbnail khi chia sẻ và có trang chủ riêng liệt kê các chiến dịch — chạy trên tên miền của bạn.{" "}
+            <Link href="/#pricing" className="font-medium text-brand underline underline-offset-2 hover:text-brand-600">
+              Liên hệ GODA.MEDIA hoặc nâng cấp gói để mở tính năng.
+            </Link>
+          </p>
         </div>
       </>
     );

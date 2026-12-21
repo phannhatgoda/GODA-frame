@@ -284,9 +284,9 @@ export function CampaignEditor({ initial, perms, appUrl, others = [], sharedDoma
 
         <div className="min-w-0 flex-1 lg:max-w-[240px] xl:max-w-[280px]">
           <input value={c.title} onChange={(e) => setTitle(e.target.value)} className="w-full truncate bg-transparent text-[15px] font-semibold text-ink outline-none" />
-          <div className="flex items-center gap-2 text-[11px] text-ink-3">
+          <div className="flex items-center gap-1.5 overflow-hidden whitespace-nowrap text-[11px] text-ink-3">
             {c.status === "published" ? <Badge tone="ok">● Đang chạy</Badge> : c.status === "archived" ? <Badge>Lưu trữ</Badge> : <Badge tone="warn">Bản nháp</Badge>}
-            <span className="flex items-center gap-1">
+            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap">
               {saving === "saving" && <><Loader2 className="size-3 animate-spin" /> Đang lưu…</>}
               {saving === "saved" && <><Check className="size-3 text-ok" /> Đã lưu</>}
               {saving === "error" && <span className="text-bad">Lưu thất bại</span>}
@@ -312,9 +312,13 @@ export function CampaignEditor({ initial, perms, appUrl, others = [], sharedDoma
         </div>
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
-          <Button variant="secondary" size="sm" onClick={() => setDesignerOpen(true)} className="hidden md:inline-flex">
-            <Sparkles className="size-3.5 text-brand" /> AI thiết kế khung
-          </Button>
+          {perms.aiCreator && (
+            <span className="hidden md:inline-flex">
+              <Button variant="secondary" size="sm" onClick={() => setDesignerOpen(true)}>
+                <Sparkles className="size-3.5 text-brand" /> AI thiết kế khung
+              </Button>
+            </span>
+          )}
           <Link href={`/dashboard/c/${c.id}/guests`} className="hidden h-8 items-center gap-1.5 rounded-xl border border-line bg-white px-3 text-[13px] font-medium text-ink-2 transition hover:border-brand/50 hover:text-brand lg:inline-flex">
             <Users className="size-3.5 text-brand" /> Khách & Tự động
           </Link>
@@ -600,10 +604,12 @@ function FrameTab({
           <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { onUpload(e.target.files?.[0]); e.target.value = ""; }} />
         </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <Button variant="secondary" size="sm" onClick={onOpenDesigner} className="w-full justify-center px-2.5 text-xs">
-            <Sparkles className="size-3.5 shrink-0 text-brand" /> AI vẽ khung
-          </Button>
+        <div className={cx("mt-3 grid gap-2", perms.aiCreator ? "grid-cols-2" : "grid-cols-1")}>
+          {perms.aiCreator && (
+            <Button variant="secondary" size="sm" onClick={onOpenDesigner} className="w-full justify-center px-2.5 text-xs">
+              <Sparkles className="size-3.5 shrink-0 text-brand" /> AI vẽ khung
+            </Button>
+          )}
           <Button variant="secondary" size="sm" onClick={onAnalyzeLayout} loading={analyzing} className="w-full justify-center px-2.5 text-xs">
             <ScanSearch className="size-3.5 shrink-0 text-brand" /> AI quét vùng
           </Button>
@@ -931,6 +937,7 @@ function ThemeTab({ title, frameUrl, theme, setTheme, perms, others, type }: { t
 
   return (
     <div className="space-y-5">
+      {perms.aiCreator && (
       <section className="rounded-2xl border border-line bg-white p-5 shadow-soft">
         <div className="flex items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 font-semibold text-ink">
@@ -966,6 +973,7 @@ function ThemeTab({ title, frameUrl, theme, setTheme, perms, others, type }: { t
           ))}
         </div>
       </section>
+      )}
 
       <section className="rounded-2xl border border-line bg-white p-5 shadow-soft">
         <h3 className="font-semibold">Giao diện mẫu</h3>

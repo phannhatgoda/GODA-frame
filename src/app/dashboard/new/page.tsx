@@ -9,7 +9,7 @@ export default async function Page() {
   return (
     <>
       <PageHeader title="Tạo chiến dịch mới" desc="Ba bước đơn giản — mọi thứ đều chỉnh lại được sau." />
-      <NewCampaign canInvite={u.perms.invitation} premium={u.perms.premiumTemplates} />
+      <NewCampaign canInvite={u.perms.invitation} premium={u.perms.premiumTemplates} canAiCreator={u.perms.aiCreator} />
     </>
   );
 }

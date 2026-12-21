@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Check, X } from "lucide-react";
 import { PageHeader } from "@/components/Shell";
 import { AccountForm } from "@/components/AccountForm";
@@ -27,7 +28,12 @@ export default async function Page() {
             <div className="text-sm text-ink-3">Gói hiện tại</div>
             <div className="text-2xl font-bold">{u.role !== "user" ? "Quản trị viên" : plan.name}</div>
           </div>
-          <p className="text-sm text-ink-3">Cần thêm tính năng? Liên hệ GODA.MEDIA để được nâng cấp.</p>
+          <p className="text-sm text-ink-3">
+            Cần thêm tính năng?{" "}
+            <Link href="/#pricing" className="font-medium text-brand underline underline-offset-2 hover:text-brand-600">
+              Liên hệ GODA.MEDIA hoặc nâng cấp gói để mở tính năng.
+            </Link>
+          </p>
         </div>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <Usage label="Chiến dịch" used={Number(count?.c || 0)} max={u.perms.maxCampaigns} unit="" />

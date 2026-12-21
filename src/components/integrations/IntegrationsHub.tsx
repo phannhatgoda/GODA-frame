@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Copy, KeyRound, Lock, Plus, Trash2, TriangleAlert } from "lucide-react";
@@ -21,12 +22,16 @@ function Code({ code, label }: { code: string; label?: string }) {
   );
 }
 
-function Locked({ title, text }: { title: string; text: string }) {
+function Locked({ title }: { title: string }) {
   return (
     <div className="rounded-2xl border border-dashed border-line bg-white p-8 text-center">
       <Lock className="mx-auto size-7 text-ink-3" />
       <div className="mt-2 font-semibold">{title}</div>
-      <p className="mt-1 text-sm text-ink-3">{text}</p>
+      <p className="mt-1 text-sm text-ink-3">
+        <Link href="/#pricing" className="font-medium text-brand underline underline-offset-2 hover:text-brand-600">
+          Liên hệ GODA.MEDIA hoặc nâng cấp gói để mở tính năng.
+        </Link>
+      </p>
     </div>
   );
 }
@@ -48,7 +53,7 @@ export function IntegrationsHub({ base, campaigns, keys, canEmbed, canApi }: { b
         <h2 className="text-lg font-semibold">Nhúng vào website / landing page</h2>
         <p className="text-sm text-ink-3">Dán đoạn mã vào trang web (WordPress, Ladipage, Webflow, HTML…). Khách tạo ảnh ngay trên trang của bạn; thống kê ghi nhận với nguồn <code className="rounded bg-stone-100 px-1">embed:tên-miền</code>.</p>
         {!canEmbed ? (
-          <div className="mt-4"><Locked title="Gói hiện tại chưa có tính năng Nhúng" text="Liên hệ GODA.MEDIA để mở tính năng." /></div>
+          <div className="mt-4"><Locked title="Gói hiện tại chưa có tính năng Nhúng" /></div>
         ) : campaigns.length === 0 ? (
           <p className="mt-4 text-sm text-ink-3">Tạo một chiến dịch trước để lấy mã nhúng.</p>
         ) : (
@@ -79,7 +84,7 @@ export function IntegrationsHub({ base, campaigns, keys, canEmbed, canApi }: { b
         <h2 className="text-lg font-semibold">API</h2>
         <p className="text-sm text-ink-3">Lấy danh sách chiến dịch, số liệu và dòng sự kiện để đưa vào dashboard nội bộ, Google Sheets, Power BI…</p>
         {!canApi ? (
-          <div className="mt-4"><Locked title="Gói hiện tại chưa có quyền dùng API" text="Liên hệ GODA.MEDIA để mở tính năng." /></div>
+          <div className="mt-4"><Locked title="Gói hiện tại chưa có quyền dùng API" /></div>
         ) : (
           <>
             <ApiKeys keys={keys} />
