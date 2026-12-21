@@ -14,7 +14,11 @@ const PRIMARY = (() => {
     return "";
   }
 })();
-const EXTRA = (process.env.APP_HOSTS || "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
+const EXTRA = [
+  "khunghinh.app",
+  "www.khunghinh.app",
+  ...(process.env.APP_HOSTS || "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean),
+];
 
 /** Hosts that serve the GODA.Frame app itself (everything else is a customer's custom domain). */
 function isAppHost(host: string) {

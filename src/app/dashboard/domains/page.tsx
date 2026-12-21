@@ -14,10 +14,11 @@ export default async function Page() {
     all<{ id: string; title: string; slug: string }>("SELECT id, title, slug FROM campaigns WHERE owner_id = ? ORDER BY updated_at DESC", [u.id]),
     getSite(true),
   ]);
+  const mergedShared = Array.from(new Set(["khunghinh.app", ...(site.sharedDomains || [])]));
   return (
     <>
       <PageHeader title="Tên miền" desc="Dùng tên miền dùng chung miễn phí từ hệ thống hoặc gắn tên miền riêng của doanh nghiệp bạn" />
-      <DomainsManager domains={domains} campaigns={campaigns} sharedDomains={site.sharedDomains || []} allowed={u.perms.customDomain} max={u.perms.maxDomains} target={CNAME_TARGET} apexA={APEX_A_RECORD} txtPrefix={TXT_PREFIX} />
+      <DomainsManager domains={domains} campaigns={campaigns} sharedDomains={mergedShared} allowed={u.perms.customDomain} max={u.perms.maxDomains} target={CNAME_TARGET} apexA={APEX_A_RECORD} txtPrefix={TXT_PREFIX} />
     </>
   );
 }

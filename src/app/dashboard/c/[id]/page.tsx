@@ -17,5 +17,6 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     all<{ id: string; title: string; type: string; status: string }>("SELECT id, title, type, status FROM campaigns WHERE owner_id = ? AND id <> ? AND status <> 'deleted' ORDER BY updated_at DESC", [c.owner_id, c.id]),
     getSite(true),
   ]);
-  return <CampaignEditor initial={pub} perms={u.perms} appUrl={await appUrl()} others={others} sharedDomains={site.sharedDomains} />;
+  const mergedShared = Array.from(new Set(["khunghinh.app", ...(site.sharedDomains || [])]));
+  return <CampaignEditor initial={pub} perms={u.perms} appUrl={await appUrl()} others={others} sharedDomains={mergedShared} />;
 }
