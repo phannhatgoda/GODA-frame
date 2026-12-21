@@ -54,6 +54,15 @@ export const sectionSchema = z.discriminatedUnion("type", [
   z.object({ ...base, type: z.literal("features"), title: str(160), items: z.array(z.object({ icon: z.enum(FEATURE_ICONS), title: str(80), desc: str(240) })).max(12) }),
   z.object({
     ...base,
+    type: z.literal("community"),
+    badge: str(80),
+    title: str(160),
+    subtitle: str(300),
+    defaultSort: z.enum(["trending", "week", "month"]).default("trending"),
+    limit: z.number().int().min(3).max(18).default(6),
+  }),
+  z.object({
+    ...base,
     type: z.literal("pricing"),
     badge: str(80),
     title: str(160),
@@ -249,6 +258,17 @@ export const DEFAULT_PRICING_SECTION: Extract<HomeSection, { type: "pricing" }> 
   highlightedPlanId: "pro",
 };
 
+export const DEFAULT_COMMUNITY_SECTION: Extract<HomeSection, { type: "community" }> = {
+  id: "community",
+  type: "community",
+  visible: true,
+  badge: "Cộng đồng sáng tạo",
+  title: "Khung & thiệp đang gây sốt cộng đồng",
+  subtitle: "Khám phá, chọn ngay những thiết kế đẹp nhất do cộng đồng chia sẻ — xếp hạng theo Trend, Tuần và Tháng.",
+  defaultSort: "trending",
+  limit: 6,
+};
+
 export const DEFAULT_SITE: SiteSettings = {
   brand: { name: "GODA.Frame", slogan: "", showNameWithLogo: true, logoUrl: "", iconUrl: "", primary: "#FF5A1F", ink: "#0C0A09" },
   nav: DEFAULT_NAV,
@@ -261,7 +281,7 @@ export const DEFAULT_SITE: SiteSettings = {
     ogImage: "",
   },
   home: {
-    v: 3,
+    v: 4,
     sections: [
       {
         id: "hero", type: "hero", visible: true, badge: "GODA.Frame v2 · Tự động hoá bằng AI",
@@ -270,6 +290,7 @@ export const DEFAULT_SITE: SiteSettings = {
         ctaPrimary: "Tạo chiến dịch với AI", ctaSecondary: "Trải nghiệm demo", image: "",
       },
       DEFAULT_DEMO_SECTION,
+      DEFAULT_COMMUNITY_SECTION,
       {
         id: "how", type: "steps", visible: true, title: "3 bước từ ý tưởng đến hàng nghìn ảnh đồng bộ",
         items: [
@@ -305,6 +326,7 @@ export function newSection(type: SectionType): HomeSection {
     case "steps": return { id, type, visible: true, title: "Quy trình", items: [{ title: "Bước 1", desc: "Mô tả" }, { title: "Bước 2", desc: "Mô tả" }, { title: "Bước 3", desc: "Mô tả" }] };
     case "usecases": return { ...structuredClone(DEFAULT_USECASES_SECTION), id };
     case "features": return { id, type, visible: true, title: "Tính năng", items: [{ icon: "sparkles", title: "Tính năng mới", desc: "Mô tả ngắn" }] };
+    case "community": return { ...DEFAULT_COMMUNITY_SECTION, id };
     case "pricing": return { ...DEFAULT_PRICING_SECTION, id };
     case "cta": return { id, type, visible: true, title: "Sẵn sàng bắt đầu?", desc: "Tạo chiến dịch đầu tiên chỉ trong 5 phút.", button: "Dùng miễn phí" };
     case "text": return { id, type, visible: true, title: "Tiêu đề", body: "Nội dung…" };
@@ -318,6 +340,7 @@ export const SECTION_LABEL: Record<SectionType, string> = {
   steps: "Các bước",
   usecases: "Ứng dụng & chỉ số",
   features: "Lưới tính năng",
+  community: "Cộng đồng & Bảng xếp hạng",
   pricing: "Bảng giá & So sánh gói",
   cta: "Khối kêu gọi",
   text: "Đoạn văn tự do",

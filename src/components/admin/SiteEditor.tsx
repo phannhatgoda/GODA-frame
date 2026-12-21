@@ -129,7 +129,7 @@ export function SiteEditor({ initial, defaults, scope, endpoint, previewSrc, ogP
   const setLogin = (p: Partial<LoginSettings>) => setSite((s) => ({ ...s, login: { ...s.login, ...p } }));
   const setSeo = (p: Partial<SiteSettings["seo"]>) => setSite((s) => ({ ...s, seo: { ...s.seo, ...p } }));
   const sections = site.home.sections;
-  const setSections = (l: HomeSection[]) => setSite((s) => ({ ...s, home: { ...s.home, v: 3, sections: l } }));
+  const setSections = (l: HomeSection[]) => setSite((s) => ({ ...s, home: { ...s.home, v: 4, sections: l } }));
   const updSection = (id: string, p: Partial<HomeSection>) => {
     setSections(sections.map((x) => (x.id === id ? ({ ...x, ...p } as HomeSection) : x)));
     setScrollTo(id);
@@ -695,6 +695,29 @@ function SectionForm({ s, upd }: { s: HomeSection; upd: (p: Partial<HomeSection>
               </>
             );
           }} />
+        </>
+      );
+    case "community":
+      return (
+        <>
+          <Field label="Nhãn nhỏ phía trên"><Input value={s.badge} onChange={(e) => upd({ badge: e.target.value })} /></Field>
+          <Field label="Tiêu đề khối"><Textarea rows={2} value={s.title} onChange={(e) => upd({ title: e.target.value })} /></Field>
+          <Field label="Mô tả"><Textarea rows={2} value={s.subtitle} onChange={(e) => upd({ subtitle: e.target.value })} /></Field>
+          <div className="grid grid-cols-2 gap-2.5">
+            <Field label="Tab xếp hạng mặc định">
+              <Select value={s.defaultSort || "trending"} onChange={(e) => upd({ defaultSort: e.target.value as "trending" | "week" | "month" })}>
+                <option value="trending">🔥 Đang Trend (48h)</option>
+                <option value="week">🏆 Top Tuần (7 ngày)</option>
+                <option value="month">📅 Top Tháng (30 ngày)</option>
+              </Select>
+            </Field>
+            <Field label="Số mẫu hiển thị (3–18)">
+              <Input type="number" min={3} max={18} value={s.limit || 6} onChange={(e) => upd({ limit: Math.max(3, Math.min(18, Number(e.target.value) || 6)) })} className="h-10" />
+            </Field>
+          </div>
+          <p className="rounded-xl bg-stone-50 p-3 text-xs text-ink-3">
+            Tự động lấy các frame/thiệp mà người dùng bật <b>Chia sẻ lên Cộng đồng</b>. Bạn có thể thêm mục <b>Cộng đồng</b> trỏ về <code className="rounded bg-white px-1">/community</code> hoặc <code className="rounded bg-white px-1">#community</code> trên thanh menu.
+          </p>
         </>
       );
     case "pricing":

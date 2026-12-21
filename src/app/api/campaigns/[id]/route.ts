@@ -3,6 +3,7 @@ import { all, one, run, audit } from "@/lib/db";
 import { apiUser, handle, ok, HttpError } from "@/lib/api";
 import { isAdmin, type SessionUser } from "@/lib/auth";
 import { configSchema, getCampaignById, themeSchema } from "@/lib/campaigns";
+import { invalidateCommunityCache } from "@/lib/community";
 import { slugify } from "@/lib/slug";
 import { TEMPLATES } from "@/lib/types";
 
@@ -22,6 +23,8 @@ const patch = z.object({
   theme: themeSchema.optional(),
   config: configSchema.optional(),
   publicStats: z.boolean().optional(),
+  isCommunity: z.boolean().optional(),
+  communityCategory: z.enum(["su-kien", "le-hoi", "thuong-hieu", "thiep-moi", "ca-nhan"]).optional(),
 });
 
 export const GET = handle(async (_req: Request, { params }: Ctx) => {
@@ -62,6 +65,8 @@ export const PATCH = handle(async (req: Request, { params }: Ctx) => {
 
   const nextConfig = body.config ?? { ...c.config };
   if (body.publicStats !== undefined) nextConfig.publicStats = body.publicStats;
+  if (body.isCommunity !== undefined) nextConfig.isCommunity = body.isCommunity;
+  if (body.communityCategory !== undefined) nextConfig.communityCategory = body.communityCategory;
 
   await run("UPDATE campaigns SET title=?, status=?, slug=?, theme=?, config=?, updated_at=? WHERE id=?", [
     body.title ?? c.title,
@@ -72,6 +77,9 @@ export const PATCH = handle(async (req: Request, { params }: Ctx) => {
     Date.now(),
     c.id,
   ]);
+  if (body.isCommunity !== undefined || body.communityCategory !== undefined || body.status !== undefined) {
+    invalidateCommunityCache();
+  }
   if (body.status && body.status !== c.status) await audit(user.id, `campaign.${body.status}`, c.id);
   return ok({ ok: true, slug });
 });

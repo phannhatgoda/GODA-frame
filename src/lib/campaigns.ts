@@ -139,5 +139,7 @@ export const configSchema = z.object({
   bgFill: color,
   collectNames: z.boolean(),
   publicStats: z.boolean().optional().default(false),
+  isCommunity: z.boolean().optional().default(false),
+  communityCategory: z.enum(["su-kien", "le-hoi", "thuong-hieu", "thiep-moi", "ca-nhan"]).optional().default("su-kien"),
   format: z.enum(["png", "jpg"]),
 });

@@ -8,8 +8,10 @@ import { cx, Logo } from "@/components/ui";
 import { InteractiveDemo } from "./InteractiveDemo";
 import { UseCasesSection } from "./UseCasesSection";
 import { PricingSection } from "./PricingSection";
+import { CommunitySection } from "./CommunitySection";
 import type { FeatureIcon, HomeSection, SiteSettings } from "@/lib/siteTypes";
 import type { PlanDef } from "@/lib/features";
+import type { CommunityFeed } from "@/lib/community";
 
 export const ICONS: Record<FeatureIcon, typeof ScanFace> = {
   "scan-face": ScanFace, wand: Wand2, shield: ShieldCheck, palette: Palette, sparkles: Sparkles, chart: BarChart3,
@@ -50,6 +52,7 @@ export function HomeView({
   loggedIn,
   userId,
   plans = [],
+  communityFeed,
   editable,
   selected,
   scope = "platform",
@@ -60,6 +63,7 @@ export function HomeView({
   loggedIn: boolean;
   userId?: string;
   plans?: PlanDef[];
+  communityFeed?: CommunityFeed;
   editable?: boolean;
   selected?: string | null;
   scope?: "platform" | "portal";
@@ -408,6 +412,20 @@ export function HomeView({
                   })}
                 </div>
               </div>,
+            );
+          case "community":
+            if (portal) return null;
+            return wrap(
+              s,
+              <CommunitySection
+                badge={s.badge}
+                title={s.title}
+                subtitle={s.subtitle}
+                defaultSort={s.defaultSort}
+                limit={s.limit}
+                initialFeed={communityFeed}
+                editable={editable}
+              />,
             );
           case "pricing":
             if (portal) return null;

@@ -140,6 +140,16 @@ export interface PhotoSlot {
   layer: "below" | "above";
 }
 
+export const COMMUNITY_CATEGORIES = [
+  { id: "su-kien", label: "Sự kiện & Hội nghị" },
+  { id: "le-hoi", label: "Lễ hội & Kỷ niệm" },
+  { id: "thuong-hieu", label: "Thương hiệu & Nội bộ" },
+  { id: "thiep-moi", label: "Thiệp mời & Gala" },
+  { id: "ca-nhan", label: "Cá nhân & Cộng đồng" },
+] as const;
+
+export type CommunityCategory = (typeof COMMUNITY_CATEGORIES)[number]["id"];
+
 export interface FrameConfig {
   frameUrl: string;
   width: number;
@@ -150,6 +160,8 @@ export interface FrameConfig {
   bgFill: string;
   collectNames: boolean;
   publicStats?: boolean;
+  isCommunity?: boolean;
+  communityCategory?: CommunityCategory;
   format: "png" | "jpg";
 }
 

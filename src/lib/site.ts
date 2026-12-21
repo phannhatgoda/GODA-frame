@@ -1,6 +1,6 @@
 import "server-only";
 import { one, run } from "./db";
-import { DEFAULT_DEMO_SECTION, DEFAULT_LOGIN, DEFAULT_NAV, DEFAULT_PRICING_SECTION, DEFAULT_SITE, DEFAULT_UPGRADE, DEFAULT_USECASES_SECTION, siteSchema, type SiteSettings } from "./siteTypes";
+import { DEFAULT_COMMUNITY_SECTION, DEFAULT_DEMO_SECTION, DEFAULT_LOGIN, DEFAULT_NAV, DEFAULT_PRICING_SECTION, DEFAULT_SITE, DEFAULT_UPGRADE, DEFAULT_USECASES_SECTION, siteSchema, type SiteSettings } from "./siteTypes";
 
 const g = globalThis as unknown as { __godaSite?: { at: number; v: SiteSettings } };
 
@@ -11,7 +11,7 @@ const g = globalThis as unknown as { __godaSite?: { at: number; v: SiteSettings 
  */
 function upgradeLegacyHome(site: SiteSettings): SiteSettings {
   const curV = site.home.v ?? 0;
-  if (curV >= 3) return site;
+  if (curV >= 4) return site;
   const sections = [...site.home.sections];
   if (curV < 2) {
     if (!sections.some((s) => s.type === "demo")) {
@@ -27,7 +27,11 @@ function upgradeLegacyHome(site: SiteSettings): SiteSettings {
     const ctaIdx = sections.findIndex((s) => s.type === "cta");
     sections.splice(ctaIdx >= 0 ? ctaIdx : sections.length, 0, structuredClone(DEFAULT_PRICING_SECTION));
   }
-  return { ...site, home: { v: 3, sections } };
+  if (curV < 4 && !sections.some((s) => s.type === "community")) {
+    const demoIdx = sections.findIndex((s) => s.type === "demo");
+    sections.splice(demoIdx >= 0 ? demoIdx + 1 : 1, 0, structuredClone(DEFAULT_COMMUNITY_SECTION));
+  }
+  return { ...site, home: { v: 4, sections } };
 }
 
 export async function getSite(fresh = false): Promise<SiteSettings> {
@@ -59,7 +63,7 @@ export async function getSite(fresh = false): Promise<SiteSettings> {
 
 export async function saveSite(v: SiteSettings) {
   const cleanDomains = [...new Set((v.sharedDomains || []).map((d) => d.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "")).filter((d) => d.includes(".")))];
-  const normalized: SiteSettings = { ...v, sharedDomains: cleanDomains, home: { ...v.home, v: 3 } };
+  const normalized: SiteSettings = { ...v, sharedDomains: cleanDomains, home: { ...v.home, v: 4 } };
   await run("INSERT INTO settings (k, v, updated_at) VALUES ('site', ?, ?) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v, updated_at = EXCLUDED.updated_at", [JSON.stringify(normalized), Date.now()]);
   g.__godaSite = { at: Date.now(), v: normalized };
 }

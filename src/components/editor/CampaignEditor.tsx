@@ -19,7 +19,7 @@ import { detectLayoutFromImage } from "@/lib/client/detectLayout";
 import { eraseSlotBackground } from "@/lib/client/cutout";
 import { extractPaletteFromImage } from "@/lib/client/palette";
 import type { LayoutAnalysisResult } from "@/app/api/ai/analyze-layout/route";
-import { DEFAULT_DESIGN, TEXT_FX_DEFAULT, FONTS, TEMPLATE_PRESETS, TEMPLATES, type BgStyle, type CampaignPublic, type Design, type FontId, type FrameConfig, type TemplateId, type TextField, type Theme } from "@/lib/types";
+import { COMMUNITY_CATEGORIES, DEFAULT_DESIGN, TEXT_FX_DEFAULT, FONTS, TEMPLATE_PRESETS, TEMPLATES, type BgStyle, type CampaignPublic, type CommunityCategory, type Design, type FontId, type FrameConfig, type TemplateId, type TextField, type Theme } from "@/lib/types";
 import type { Features } from "@/lib/features";
 
 const SAMPLES = [
@@ -360,7 +360,7 @@ export function CampaignEditor({ initial, perms, appUrl, others = [], sharedDoma
             />
           )}
           {tab === "theme" && <ThemeTab title={c.title} frameUrl={c.config.frameUrl} theme={c.theme} setTheme={setTheme} perms={perms} others={others} type={c.type} />}
-          {tab === "share" && <ShareTab c={c} setC={setC} setTheme={setTheme} publicUrl={publicUrl} sharedDomains={sharedDomains} setStatus={setStatus} />}
+          {tab === "share" && <ShareTab c={c} setC={setC} setConfig={setConfig} setTheme={setTheme} publicUrl={publicUrl} sharedDomains={sharedDomains} setStatus={setStatus} />}
         </div>
 
         {/* Right Fixed Stage (No vertical page scroll on desktop!) */}
@@ -1149,7 +1149,7 @@ function ThemeTab({ title, frameUrl, theme, setTheme, perms, others, type }: { t
 }
 
 /* ---------------- Share tab ---------------- */
-function ShareTab({ c, setC, setTheme, publicUrl, sharedDomains = [], setStatus }: { c: CampaignPublic; setC: React.Dispatch<React.SetStateAction<CampaignPublic>>; setTheme: (p: Partial<Theme>) => void; publicUrl: string; sharedDomains?: string[]; setStatus: (s: "draft" | "published" | "archived") => void }) {
+function ShareTab({ c, setC, setConfig, setTheme, publicUrl, sharedDomains = [], setStatus }: { c: CampaignPublic; setC: React.Dispatch<React.SetStateAction<CampaignPublic>>; setConfig: (p: Partial<FrameConfig>) => void; setTheme: (p: Partial<Theme>) => void; publicUrl: string; sharedDomains?: string[]; setStatus: (s: "draft" | "published" | "archived") => void }) {
   const [ogTick, setOgTick] = useState(0);
   // the auto image reflects the saved campaign → refresh shortly after edits are autosaved
   useEffect(() => { const t = setTimeout(() => setOgTick(Date.now()), 1800); return () => clearTimeout(t); }, [c.theme, c.config]);
@@ -1336,6 +1336,54 @@ function ShareTab({ c, setC, setTheme, publicUrl, sharedDomains = [], setStatus 
       </section>
 
       <PublicReportToggle campaignId={c.id} slug={c.slug} initialEnabled={Boolean(c.config.publicStats)} showEmbed baseUrl={activeOrigin} />
+
+      {/* Community Sharing Opt-in */}
+      <section className="space-y-3 rounded-2xl border border-line bg-white p-4 shadow-soft">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-ink">
+              <Users className="size-4 text-brand" />
+              <span>Chia sẻ lên Cộng đồng</span>
+              {c.config.isCommunity && c.status === "published" && <Badge tone="ok">Đang hiển thị</Badge>}
+            </div>
+            <p className="mt-0.5 text-xs text-ink-3">
+              Công khai mẫu frame/thiệp này trên trang chủ & bảng xếp hạng Cộng đồng (Trend, Top Tuần, Top Tháng) để mọi người cùng tạo ảnh và lan toả.
+            </p>
+          </div>
+          <Switch
+            checked={Boolean(c.config.isCommunity)}
+            onChange={(v) => {
+              setConfig({ isCommunity: v });
+              toast(v ? "Đã bật chia sẻ lên Cộng đồng!" : "Đã tắt hiển thị trên Cộng đồng");
+            }}
+          />
+        </div>
+        {c.config.isCommunity && (
+          <div className="space-y-2.5 border-t border-line pt-3">
+            <Field label="Chủ đề hiển thị trên Cộng đồng">
+              <Select
+                value={c.config.communityCategory || (c.type === "invitation" ? "thiep-moi" : "su-kien")}
+                onChange={(e) => setConfig({ communityCategory: e.target.value as CommunityCategory })}
+              >
+                {COMMUNITY_CATEGORIES.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            {c.status !== "published" ? (
+              <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                Chiến dịch đang ở trạng thái <b>Chưa xuất bản</b>. Bấm <b>Xuất bản ngay</b> ở trên để hiển thị công khai trên Cộng đồng.
+              </p>
+            ) : (
+              <Link href="/community" target="_blank" className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline">
+                Xem trên trang Cộng đồng & Bảng xếp hạng ↗
+              </Link>
+            )}
+          </div>
+        )}
+      </section>
 
       <section className="grid gap-3 sm:grid-cols-2">
         <Link href="/dashboard/integrations" className="rounded-2xl border border-line bg-white p-5 shadow-soft transition hover:border-brand/40">
