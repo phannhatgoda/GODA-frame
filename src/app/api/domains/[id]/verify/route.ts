@@ -25,5 +25,5 @@ export const POST = handle(async (req: Request, { params }: { params: Promise<{ 
     vercel = await vercelAddDomain(d.hostname);
   }
   const platform = vercel.ok ? await vercelDomainStatus(d.hostname) : null;
-  return ok({ ...dns, verified: dns.txtOk, vercel, automation: vercelAutomation(), platform });
+  return ok({ ...dns, verified: dns.txtOk, vercel, automation: await vercelAutomation(), platform });
 });

@@ -1,7 +1,7 @@
 "use client";
-import { useState } from "react";
-import { CheckCircle2, Copy, ExternalLink, Globe, Plus, RefreshCw, Trash2, XCircle } from "lucide-react";
-import { api, Badge, Button, Input, useToast } from "../ui";
+import { useEffect, useState } from "react";
+import { CheckCircle2, ChevronDown, Copy, ExternalLink, Globe, Link2, Plus, RefreshCw, Save, Trash2, XCircle } from "lucide-react";
+import { api, Badge, Button, Field, Input, useToast } from "../ui";
 
 interface DnsCheckResult {
   domain: string;
@@ -11,6 +11,14 @@ interface DnsCheckResult {
   automation: boolean;
   target: string;
   apexA: string;
+}
+
+interface VercelConfigInfo {
+  configured: boolean;
+  source: "db" | "env" | "none";
+  projectId: string;
+  teamId: string;
+  tokenHint: string;
 }
 
 function dnsRecordFor(host: string, target = "cname.vercel-dns.com", apexA = "76.76.21.21") {
@@ -41,6 +49,57 @@ export function SharedDomainsCard({
   const [removing, setRemoving] = useState<string | null>(null);
   const [checks, setChecks] = useState<Record<string, DnsCheckResult>>({});
 
+  // In-app Vercel auto-attach settings (works for both shared domains & customer custom domains)
+  const [vcOpen, setVcOpen] = useState(false);
+  const [vcInfo, setVcInfo] = useState<VercelConfigInfo | null>(null);
+  const [vcToken, setVcToken] = useState("");
+  const [vcProjectId, setVcProjectId] = useState("");
+  const [vcTeamId, setVcTeamId] = useState("");
+  const [vcSaving, setVcSaving] = useState(false);
+  const [vcStatus, setVcStatus] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    api<{ vercelConfig: VercelConfigInfo }>("/api/admin/shared-domains")
+      .then((res) => {
+        if (res.vercelConfig) {
+          setVcInfo(res.vercelConfig);
+          setVcProjectId(res.vercelConfig.projectId || "");
+          setVcTeamId(res.vercelConfig.teamId || "");
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  async function saveVercel(e: React.FormEvent) {
+    e.preventDefault();
+    setVcSaving(true);
+    setVcStatus(null);
+    try {
+      const res = await api<{
+        check: { ok: boolean; projectName?: string; message?: string };
+        vercelConfig: VercelConfigInfo;
+      }>("/api/admin/shared-domains", {
+        method: "PUT",
+        json: { token: vcToken, projectId: vcProjectId, teamId: vcTeamId },
+      });
+      setVcInfo(res.vercelConfig);
+      setVcToken("");
+      if (res.check.ok) {
+        const text = `Đã kết nối thành công tới project Vercel: ${res.check.projectName}`;
+        setVcStatus({ ok: true, text });
+        toast(text);
+      } else {
+        const text = `Đã lưu nhưng kết nối Vercel lỗi: ${res.check.message || "Không xác định"}`;
+        setVcStatus({ ok: false, text });
+        toast(text, "bad");
+      }
+    } catch (err) {
+      toast((err as Error).message, "bad");
+    } finally {
+      setVcSaving(false);
+    }
+  }
+
   async function handleAdd(e?: React.FormEvent) {
     e?.preventDefault();
     const raw = input.trim();
@@ -54,8 +113,10 @@ export function SharedDomainsCard({
       setInput("");
       onSync(res.domains);
       setChecks((prev) => ({ ...prev, [res.domain]: res }));
-      if (res.dns.routeOk) {
-        toast(`Đã thêm ${res.domain} — DNS đã trỏ chính xác!`);
+      if (res.dns.routeOk && res.vercel.ok) {
+        toast(`Đã thêm ${res.domain} — DNS OK & đã tự gắn vào Vercel!`);
+      } else if (!res.vercel.ok && res.vercel.message && res.vercel.message !== "manual") {
+        toast(`Đã lưu ${res.domain}, nhưng Vercel báo: ${res.vercel.message}`, "bad");
       } else {
         toast(`Đã lưu ${res.domain} — hãy trỏ DNS theo bảng hướng dẫn bên dưới`);
       }
@@ -74,10 +135,14 @@ export function SharedDomainsCard({
         json: { domain },
       });
       setChecks((prev) => ({ ...prev, [domain]: res }));
-      if (res.dns.routeOk) {
-        toast(`🎉 ${domain} đã trỏ DNS thành công!`);
-      } else {
+      if (res.dns.routeOk && res.vercel.ok && res.platform?.verified !== false) {
+        toast(`🎉 ${domain} đã trỏ DNS & gắn Vercel thành công!`);
+      } else if (!res.vercel.ok && res.vercel.message && res.vercel.message !== "manual") {
+        toast(res.vercel.message, "bad");
+      } else if (!res.dns.routeOk) {
         toast(`Chưa thấy bản ghi DNS cho ${domain} — hãy kiểm tra lại cấu hình DNS`, "bad");
+      } else {
+        toast(`Đã kiểm tra ${domain} — xem chi tiết trạng thái bên dưới`);
       }
     } catch (err) {
       toast((err as Error).message, "bad");
@@ -114,8 +179,8 @@ export function SharedDomainsCard({
         <h3 className="text-sm font-semibold text-ink">Tên miền dùng chung cho người dùng miễn phí</h3>
         <p className="mt-0.5 text-xs text-ink-3">
           Thêm tên miền đẹp bạn đã mua (VD: <code className="rounded bg-stone-100 px-1">ftel.club</code>,{" "}
-          <code className="rounded bg-stone-100 px-1">khung.vn</code>). Lưu ngay lập tức — người dùng miễn phí sẽ
-          được chọn dùng trong tab <b>Chia sẻ</b> của mỗi chiến dịch.
+          <code className="rounded bg-stone-100 px-1">frame.fpt.one</code>). Lưu ngay lập tức & tự động gắn vào
+          Vercel — người dùng miễn phí sẽ được chọn dùng trong tab <b>Chia sẻ</b> của mỗi chiến dịch.
         </p>
       </div>
 
@@ -155,8 +220,10 @@ export function SharedDomainsCard({
                     <ExternalLink className="size-3 opacity-50" />
                   </a>
                   {st &&
-                    (st.dns.routeOk ? (
-                      <Badge tone="ok">● DNS OK</Badge>
+                    (st.dns.routeOk && st.vercel.ok && st.platform?.verified !== false ? (
+                      <Badge tone="ok">● Hoạt động</Badge>
+                    ) : st.dns.routeOk ? (
+                      <Badge tone="warn">DNS OK · Chờ Vercel</Badge>
                     ) : (
                       <Badge tone="warn">Chờ trỏ DNS</Badge>
                     ))}
@@ -169,7 +236,7 @@ export function SharedDomainsCard({
                       loading={checking === d}
                       onClick={() => handleCheck(d)}
                     >
-                      <RefreshCw className="size-3" /> Kiểm tra DNS
+                      <RefreshCw className="size-3" /> Kiểm tra & gắn
                     </Button>
                     <button
                       type="button"
@@ -208,13 +275,13 @@ export function SharedDomainsCard({
                         )}
                         <span className="text-ink-2">
                           {!st.dns.routeOk
-                            ? "Chưa nhận thấy bản ghi DNS. Sau khi trỏ, đợi 5–15 phút rồi bấm Kiểm tra DNS."
+                            ? "Chưa nhận thấy bản ghi DNS. Sau khi trỏ, đợi 5–15 phút rồi bấm Kiểm tra & gắn."
                             : !st.vercel.ok
                               ? st.vercel.message && st.vercel.message !== "manual"
                                 ? st.vercel.message
-                                : "DNS đã trỏ đúng. Hãy thêm tên miền này trong Vercel → Project Settings → Domains (đúng project đang chạy hệ thống) để cấp HTTPS."
+                                : "DNS đã trỏ đúng. Hãy cấu hình Kết nối tự động Vercel ngay bên dưới để hệ thống tự gắn & cấp HTTPS mà không cần vào Vercel."
                               : st.platform?.verified === false
-                                ? "Tên miền đã có trên Vercel nhưng đang chờ xác minh TXT (_vercel) để cấp HTTPS."
+                                ? "Tên miền đã gắn vào Vercel nhưng đang chờ xác minh TXT (_vercel) để cấp HTTPS."
                                 : "DNS đã trỏ đúng & đã xác minh trên Vercel."}
                         </span>
                       </div>
@@ -223,8 +290,12 @@ export function SharedDomainsCard({
                           <div className="font-semibold">Bản ghi xác minh Vercel yêu cầu:</div>
                           {st.platform.challenges.map((ch, idx) => (
                             <div key={idx} className="mt-1 flex flex-wrap items-center justify-between gap-2 font-mono">
-                              <span>{ch.type} · {ch.domain} → {ch.value}</span>
-                              <button type="button" onClick={() => copy(ch.value)} className="text-brand hover:underline">Chép</button>
+                              <span>
+                                {ch.type} · {ch.domain} → {ch.value}
+                              </span>
+                              <button type="button" onClick={() => copy(ch.value)} className="text-brand hover:underline">
+                                Chép
+                              </button>
                             </div>
                           ))}
                         </div>
@@ -237,6 +308,82 @@ export function SharedDomainsCard({
           })}
         </div>
       )}
+
+      {/* Collapsible in-app Vercel auto-attach configuration */}
+      <div className="rounded-xl border border-line bg-canvas/60">
+        <button
+          type="button"
+          onClick={() => setVcOpen((o) => !o)}
+          className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-xs font-medium text-ink"
+        >
+          <span className="flex items-center gap-2">
+            <Link2 className="size-3.5 text-brand" />
+            <span>Kết nối tự động gắn tên miền (Vercel API)</span>
+            {vcInfo?.configured ? (
+              <Badge tone="ok">Đã kết nối</Badge>
+            ) : (
+              <Badge tone="warn">Chưa cấu hình</Badge>
+            )}
+          </span>
+          <ChevronDown className={`size-4 text-ink-3 transition ${vcOpen ? "rotate-180" : ""}`} />
+        </button>
+
+        {vcOpen && (
+          <form onSubmit={saveVercel} className="space-y-2.5 border-t border-line p-3.5">
+            <p className="text-[11px] text-ink-3">
+              Chỉ cần nhập <b>1 lần duy nhất</b> để cả Tên miền dùng chung và Tên miền riêng của khách đều tự gắn
+              vào đúng Project Vercel & cấp HTTPS tự động ngay trên ứng dụng — không cần mở Vercel mỗi lần thêm tên miền.
+            </p>
+            <Field
+              label="Vercel API Token"
+              hint={
+                vcInfo?.tokenHint
+                  ? `Đã lưu (${vcInfo.tokenHint}) — bỏ trống nếu giữ nguyên. Tạo tại vercel.com/account/tokens`
+                  : "Tạo tại vercel.com/account/tokens"
+              }
+            >
+              <Input
+                type="password"
+                autoComplete="new-password"
+                className="h-9 font-mono text-xs"
+                value={vcToken}
+                onChange={(e) => setVcToken(e.target.value)}
+                placeholder={vcInfo?.tokenHint ? "•••••••• (đã lưu)" : "Dán Vercel Token..."}
+              />
+            </Field>
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="Vercel Project ID" hint="Project Settings → General">
+                <Input
+                  className="h-9 font-mono text-xs"
+                  value={vcProjectId}
+                  onChange={(e) => setVcProjectId(e.target.value)}
+                  placeholder="prj_xxxxxxxxxxxx"
+                />
+              </Field>
+              <Field label="Team ID (tuỳ chọn)" hint="Nếu dùng tài khoản Team">
+                <Input
+                  className="h-9 font-mono text-xs"
+                  value={vcTeamId}
+                  onChange={(e) => setVcTeamId(e.target.value)}
+                  placeholder="team_xxxxxxxx"
+                />
+              </Field>
+            </div>
+            {vcStatus && (
+              <div
+                className={`rounded-lg px-3 py-2 text-[11px] ${
+                  vcStatus.ok ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"
+                }`}
+              >
+                {vcStatus.text}
+              </div>
+            )}
+            <Button type="submit" size="sm" loading={vcSaving} disabled={!vcProjectId.trim()}>
+              <Save className="size-3.5" /> Lưu & kiểm tra kết nối Vercel
+            </Button>
+          </form>
+        )}
+      </div>
     </section>
   );
 }

@@ -5,18 +5,44 @@ import { audit } from "@/lib/db";
 import {
   APEX_A_RECORD,
   CNAME_TARGET,
+  getVercelSettings,
   isReservedHost,
   normalizeHost,
+  saveVercelSettings,
   vercelAddDomain,
   vercelAutomation,
   vercelDomainStatus,
   vercelRemoveDomain,
+  vercelVerifyConnection,
 } from "@/lib/domains";
 import { getSite, saveSite } from "@/lib/site";
 
 const bodySchema = z.object({
   domain: z.string().min(1, "Vui lòng nhập tên miền").max(120),
 });
+
+const vercelSchema = z.object({
+  token: z.string().max(300).optional().default(""),
+  projectId: z.string().min(1, "Vui lòng nhập Vercel Project ID").max(120),
+  teamId: z.string().max(120).optional().default(""),
+});
+
+function maskToken(t: string) {
+  if (!t) return "";
+  if (t.length <= 8) return "••••";
+  return `${t.slice(0, 4)}••••${t.slice(-4)}`;
+}
+
+async function vercelPublicInfo() {
+  const { cfg, source } = await getVercelSettings(true);
+  return {
+    configured: !!cfg,
+    source,
+    projectId: cfg?.project || "",
+    teamId: cfg?.teamId || "",
+    tokenHint: cfg?.token ? maskToken(cfg.token) : "",
+  };
+}
 
 /** Check live A / CNAME records via DNS-over-HTTPS. */
 async function checkRoutingDns(host: string) {
@@ -50,12 +76,43 @@ async function checkRoutingDns(host: string) {
 
 export const GET = handle(async () => {
   await apiAdmin();
-  const site = await getSite(true);
+  const [site, automation, vercelConfig] = await Promise.all([
+    getSite(true),
+    vercelAutomation(),
+    vercelPublicInfo(),
+  ]);
   return ok({
     domains: site.sharedDomains || [],
     target: CNAME_TARGET,
     apexA: APEX_A_RECORD,
-    automation: vercelAutomation(),
+    automation,
+    vercelConfig,
+  });
+});
+
+export const PUT = handle(async (req: Request) => {
+  const a = await apiAdmin();
+  if (a.role !== "superadmin") {
+    throw new HttpError(403, "Chỉ Super Admin được cấu hình kết nối Vercel");
+  }
+  const input = vercelSchema.parse(await req.json());
+  const existing = await getVercelSettings(true);
+  const finalToken = input.token.trim() || existing.cfg?.token || "";
+  if (!finalToken) {
+    throw new HttpError(400, "Vui lòng nhập Vercel API Token");
+  }
+
+  await saveVercelSettings({
+    token: finalToken,
+    projectId: input.projectId.trim(),
+    teamId: input.teamId.trim(),
+  });
+  await audit(a.id, "admin.vercel_domains.update", input.projectId.trim());
+
+  const check = await vercelVerifyConnection();
+  return ok({
+    check,
+    vercelConfig: await vercelPublicInfo(),
   });
 });
 
@@ -86,10 +143,10 @@ export const POST = handle(async (req: Request) => {
   await saveSite({ ...site, sharedDomains: nextDomains });
   await audit(a.id, "admin.shared_domain.add", host);
 
-  // Best-effort attach to Vercel + check live DNS
-  const [vercel, dns] = await Promise.all([
+  const [vercel, dns, automation] = await Promise.all([
     vercelAddDomain(host),
     checkRoutingDns(host),
+    vercelAutomation(),
   ]);
   const platform = vercel.ok ? await vercelDomainStatus(host) : null;
 
@@ -97,16 +154,19 @@ export const POST = handle(async (req: Request) => {
   revalidatePath("/admin/site");
   revalidatePath("/dashboard/domains");
 
-  return ok({
-    domain: host,
-    domains: nextDomains,
-    dns,
-    vercel,
-    platform,
-    automation: vercelAutomation(),
-    target: CNAME_TARGET,
-    apexA: APEX_A_RECORD,
-  }, 201);
+  return ok(
+    {
+      domain: host,
+      domains: nextDomains,
+      dns,
+      vercel,
+      platform,
+      automation,
+      target: CNAME_TARGET,
+      apexA: APEX_A_RECORD,
+    },
+    201,
+  );
 });
 
 export const PATCH = handle(async (req: Request) => {
@@ -118,9 +178,10 @@ export const PATCH = handle(async (req: Request) => {
   const host = normalizeHost(domain);
   if (!host) throw new HttpError(400, "Tên miền không hợp lệ");
 
-  const [vercel, dns] = await Promise.all([
+  const [vercel, dns, automation] = await Promise.all([
     vercelAddDomain(host),
     checkRoutingDns(host),
+    vercelAutomation(),
   ]);
   const platform = vercel.ok ? await vercelDomainStatus(host) : null;
 
@@ -129,7 +190,7 @@ export const PATCH = handle(async (req: Request) => {
     dns,
     vercel,
     platform,
-    automation: vercelAutomation(),
+    automation,
     target: CNAME_TARGET,
     apexA: APEX_A_RECORD,
   });

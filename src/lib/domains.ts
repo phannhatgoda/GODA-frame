@@ -1,5 +1,5 @@
 import "server-only";
-import { one } from "./db";
+import { one, run } from "./db";
 
 /** Where customers point their CNAME. On Vercel this is the standard target. */
 export const CNAME_TARGET = (process.env.CUSTOM_DOMAIN_TARGET || "cname.vercel-dns.com").toLowerCase();
@@ -65,19 +65,89 @@ export async function checkDns(d: DomainRow) {
 }
 
 /* ---------- Optional: attach the domain to the Vercel project automatically ---------- */
-function vercelCfg() {
-  const token = process.env.VERCEL_API_TOKEN;
-  const project = process.env.VERCEL_PROJECT_ID;
-  if (!token || !project) return null;
-  const team = process.env.VERCEL_TEAM_ID ? `?teamId=${process.env.VERCEL_TEAM_ID}` : "";
-  return { token, project, team };
+export interface VercelDomainSettings {
+  token: string;
+  projectId: string;
+  teamId: string;
 }
-export const vercelAutomation = () => !!vercelCfg();
+
+const vcCache = globalThis as unknown as { __godaVercel?: { at: number; v: VercelDomainSettings | null } };
+
+export async function getVercelSettings(fresh = false): Promise<{
+  cfg: { token: string; project: string; team: string; teamId: string } | null;
+  source: "db" | "env" | "none";
+}> {
+  let dbCfg: VercelDomainSettings | null = null;
+  if (!fresh && vcCache.__godaVercel && Date.now() - vcCache.__godaVercel.at < 30_000) {
+    dbCfg = vcCache.__godaVercel.v;
+  } else {
+    try {
+      const r = await one<{ v: string }>("SELECT v FROM settings WHERE k = 'vercel_domains'");
+      if (r) {
+        const j = JSON.parse(r.v) as Partial<VercelDomainSettings>;
+        if (j.token && j.projectId) {
+          dbCfg = {
+            token: j.token.trim(),
+            projectId: j.projectId.trim(),
+            teamId: (j.teamId || "").trim(),
+          };
+        }
+      }
+    } catch {}
+    vcCache.__godaVercel = { at: Date.now(), v: dbCfg };
+  }
+
+  if (dbCfg) {
+    const team = dbCfg.teamId ? `?teamId=${encodeURIComponent(dbCfg.teamId)}` : "";
+    return { cfg: { token: dbCfg.token, project: dbCfg.projectId, team, teamId: dbCfg.teamId }, source: "db" };
+  }
+
+  const token = (process.env.VERCEL_API_TOKEN || "").trim();
+  const project = (process.env.VERCEL_PROJECT_ID || "").trim();
+  const teamId = (process.env.VERCEL_TEAM_ID || "").trim();
+  if (token && project) {
+    const team = teamId ? `?teamId=${encodeURIComponent(teamId)}` : "";
+    return { cfg: { token, project, team, teamId }, source: "env" };
+  }
+  return { cfg: null, source: "none" };
+}
+
+export async function saveVercelSettings(next: VercelDomainSettings) {
+  const clean: VercelDomainSettings = {
+    token: next.token.trim(),
+    projectId: next.projectId.trim(),
+    teamId: next.teamId.trim(),
+  };
+  await run(
+    "INSERT INTO settings (k, v, updated_at) VALUES ('vercel_domains', ?, ?) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v, updated_at = EXCLUDED.updated_at",
+    [JSON.stringify(clean), Date.now()],
+  );
+  vcCache.__godaVercel = { at: Date.now(), v: clean.token && clean.projectId ? clean : null };
+}
+
+export async function vercelVerifyConnection(): Promise<{ ok: boolean; projectName?: string; message?: string }> {
+  const { cfg } = await getVercelSettings(true);
+  if (!cfg) return { ok: false, message: "Chưa cấu hình Vercel Token & Project ID" };
+  try {
+    const r = await fetch(`https://api.vercel.com/v9/projects/${encodeURIComponent(cfg.project)}${cfg.team}`, {
+      headers: { Authorization: `Bearer ${cfg.token}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    const j = (await r.json().catch(() => ({}))) as { name?: string; error?: { message?: string } };
+    if (!r.ok) return { ok: false, message: j.error?.message || `Vercel HTTP ${r.status}` };
+    return { ok: true, projectName: j.name || cfg.project };
+  } catch (e) {
+    return { ok: false, message: (e as Error).message };
+  }
+}
+
+export const vercelAutomation = async () => !!(await getVercelSettings()).cfg;
 
 export async function vercelAddDomain(host: string): Promise<{ ok: boolean; message?: string }> {
-  const v = vercelCfg();
+  const { cfg: v } = await getVercelSettings();
   if (!v) return { ok: false, message: "manual" };
-  const r = await fetch(`https://api.vercel.com/v10/projects/${v.project}/domains${v.team}`, {
+  const r = await fetch(`https://api.vercel.com/v10/projects/${encodeURIComponent(v.project)}/domains${v.team}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${v.token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ name: host }),
@@ -88,16 +158,16 @@ export async function vercelAddDomain(host: string): Promise<{ ok: boolean; mess
   if (j.error?.code === "domain_already_in_use") {
     return {
       ok: false,
-      message: "Tên miền này đang được gắn ở một project/tài khoản Vercel khác. Hãy gỡ khỏi project cũ rồi thêm vào đúng project Vercel đang chạy hệ thống.",
+      message: "Tên miền này đang được gắn ở một project/tài khoản Vercel khác. Hãy gỡ khỏi project cũ rồi bấm Kiểm tra DNS lại để tự gắn.",
     };
   }
   return { ok: false, message: j.error?.message || `Vercel ${r.status}` };
 }
 
 export async function vercelRemoveDomain(host: string) {
-  const v = vercelCfg();
+  const { cfg: v } = await getVercelSettings();
   if (!v) return;
-  await fetch(`https://api.vercel.com/v9/projects/${v.project}/domains/${host}${v.team}`, {
+  await fetch(`https://api.vercel.com/v9/projects/${encodeURIComponent(v.project)}/domains/${encodeURIComponent(host)}${v.team}`, {
     method: "DELETE",
     headers: { Authorization: `Bearer ${v.token}` },
   }).catch(() => {});
@@ -114,16 +184,16 @@ export interface VercelChallenge { type: string; domain: string; value: string; 
  * Vercel account). Ask Vercel to (re)verify and return any records still pending.
  */
 export async function vercelDomainStatus(host: string): Promise<{ verified: boolean; challenges: VercelChallenge[] } | null> {
-  const v = vercelCfg();
+  const { cfg: v } = await getVercelSettings();
   if (!v) return null;
   const q = v.team;
   const auth = { Authorization: `Bearer ${v.token}` };
   try {
-    let r = await fetch(`https://api.vercel.com/v9/projects/${v.project}/domains/${host}${q}`, { headers: auth, cache: "no-store" });
+    let r = await fetch(`https://api.vercel.com/v9/projects/${encodeURIComponent(v.project)}/domains/${encodeURIComponent(host)}${q}`, { headers: auth, cache: "no-store" });
     if (!r.ok) return null;
     let d = (await r.json()) as { verified: boolean; verification?: VercelChallenge[] };
     if (!d.verified) {
-      r = await fetch(`https://api.vercel.com/v9/projects/${v.project}/domains/${host}/verify${q}`, { method: "POST", headers: auth });
+      r = await fetch(`https://api.vercel.com/v9/projects/${encodeURIComponent(v.project)}/domains/${encodeURIComponent(host)}/verify${q}`, { method: "POST", headers: auth });
       if (r.ok) d = (await r.json()) as typeof d;
     }
     return { verified: !!d.verified, challenges: d.verified ? [] : d.verification || [] };
