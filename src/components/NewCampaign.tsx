@@ -115,6 +115,7 @@ export function NewCampaign({ canInvite, premium, canAiCreator = false, starter 
           frameWidth: designedFrame?.width ?? starter?.width,
           frameHeight: designedFrame?.height ?? starter?.height,
           photoSlot: designedFrame?.photo ?? starter?.photoSlot,
+          defaultTexts: starter?.defaultTexts,
         },
       });
       router.push(`/dashboard/c/${r.id}`);

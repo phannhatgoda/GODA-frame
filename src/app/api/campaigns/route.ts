@@ -3,6 +3,7 @@ import { nanoid } from "nanoid";
 import { one, run, audit } from "@/lib/db";
 import { apiUser, handle, ok, HttpError } from "@/lib/api";
 import { defaultConfig, defaultTheme, TEMPLATE_PRESETS, TEMPLATES } from "@/lib/types";
+import { configSchema } from "@/lib/campaigns";
 import { slugify, withSuffix } from "@/lib/slug";
 
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
@@ -40,6 +41,7 @@ const schema = z.object({
       layer: z.enum(["below", "above"]),
     })
     .optional(),
+  defaultTexts: configSchema.shape.texts.optional(),
 });
 
 export const POST = handle(async (req: Request) => {
@@ -59,6 +61,7 @@ export const POST = handle(async (req: Request) => {
   if (body.frameWidth) config.width = body.frameWidth;
   if (body.frameHeight) config.height = body.frameHeight;
   if (body.photoSlot) config.photo = body.photoSlot;
+  if (body.defaultTexts && body.defaultTexts.length > 0) config.texts = body.defaultTexts;
 
   const id = nanoid(12);
   const now = Date.now();

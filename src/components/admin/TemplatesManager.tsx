@@ -138,12 +138,12 @@ export function TemplatesManager({ initial }: { initial: CommunityStarter[] }) {
             variant="ghost"
             size="sm"
             onClick={() => {
-              if (confirm("Khôi phục 6 mẫu đồ hoạ mặc định của hệ thống? (chưa lưu cho tới khi bấm Lưu)")) {
+              if (confirm(`Khôi phục ${DEFAULT_STARTER_TEMPLATES.length} mẫu đồ hoạ mặc định của hệ thống? (chưa lưu cho tới khi bấm Lưu)`)) {
                 setItems(DEFAULT_STARTER_TEMPLATES);
               }
             }}
           >
-            <RotateCcw className="size-3.5" /> 6 mẫu mặc định
+            <RotateCcw className="size-3.5" /> {DEFAULT_STARTER_TEMPLATES.length} mẫu mặc định
           </Button>
           <Button size="sm" loading={saving} disabled={!dirty} onClick={saveAll}>
             <Save className="size-4" /> Lưu kho mẫu

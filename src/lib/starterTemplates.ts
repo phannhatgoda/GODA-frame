@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { one, run } from "./db";
+import { configSchema } from "./campaigns";
 import { DEFAULT_STARTER_TEMPLATES, type CommunityStarter } from "./communityStarters";
 
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
@@ -30,6 +31,7 @@ export const starterItemSchema = z.object({
       layer: z.enum(["below", "above"]),
     })
     .optional(),
+  defaultTexts: configSchema.shape.texts.optional(),
   hashtag: z.string().max(120).default(""),
   primary: color.default("#FF5A1F"),
   secondary: color.default("#FFD6E7"),
