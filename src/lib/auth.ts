@@ -26,8 +26,11 @@ export interface DbUser {
   org_name: string | null;
   password_hash: string;
   role: Role;
-  status: "active" | "suspended";
+  status: "active" | "pending" | "suspended";
   plan: string;
+  plan_expires_at?: number | null;
+  plan_is_trial?: boolean;
+  fallback_plan?: string | null;
   features: string;
   created_at: number;
   last_login_at: number | null;

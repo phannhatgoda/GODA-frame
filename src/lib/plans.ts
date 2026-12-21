@@ -30,8 +30,20 @@ export async function defaultPlanId() {
   return (p.find((x) => x.is_default) ?? p[0])?.id ?? "free";
 }
 
-export async function featuresFor(user: { role: string; plan: string; features: string }) {
+export function isPlanExpired(user: { role?: string; plan_expires_at?: number | null }): boolean {
+  if (user.role && user.role !== "user") return false;
+  const exp = user.plan_expires_at ? Number(user.plan_expires_at) : 0;
+  return exp > 0 && Date.now() > exp;
+}
+
+export function effectivePlanId(user: { role?: string; plan: string; plan_expires_at?: number | null; fallback_plan?: string | null }): string {
+  if (isPlanExpired(user)) return user.fallback_plan || "free";
+  return user.plan;
+}
+
+export async function featuresFor(user: { role: string; plan: string; plan_expires_at?: number | null; fallback_plan?: string | null; features: string }) {
   const plans = await getPlans();
-  const plan = plans.find((p) => p.id === user.plan) ?? plans.find((p) => p.is_default);
+  const activePlanId = effectivePlanId(user);
+  const plan = plans.find((p) => p.id === activePlanId) ?? plans.find((p) => p.is_default);
   return resolveFeatures(user, plan);
 }

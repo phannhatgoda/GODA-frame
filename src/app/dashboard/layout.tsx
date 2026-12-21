@@ -1,7 +1,7 @@
 import { Shell, type NavItem, type ShellPlanInfo } from "@/components/Shell";
 import { requireUser } from "@/lib/auth";
 import { one } from "@/lib/db";
-import { getPlans } from "@/lib/plans";
+import { effectivePlanId, getPlans, isPlanExpired } from "@/lib/plans";
 import { getSite, getUserSite } from "@/lib/site";
 import { brandVars } from "@/lib/portal";
 import { SiteProvider } from "@/components/ui";
@@ -22,12 +22,17 @@ export default async function Layout({ children }: { children: React.ReactNode }
     getSite(),
     one<{ c: number }>("SELECT COUNT(*) AS c FROM campaigns WHERE owner_id = ? AND status <> 'deleted'", [u.id]),
   ]);
-  const curPlan = plans.find((p) => p.id === u.plan);
+  const activePlanId = effectivePlanId(u);
+  const expired = isPlanExpired(u);
+  const curPlan = plans.find((p) => p.id === activePlanId);
   const planInfo: ShellPlanInfo = {
-    currentId: u.plan,
-    currentName: curPlan?.name || (u.role !== "user" ? "Quản trị viên" : u.plan.toUpperCase()),
+    currentId: activePlanId,
+    currentName: curPlan?.name || (u.role !== "user" ? "Quản trị viên" : activePlanId.toUpperCase()),
     usedCampaigns: Number(usedRow?.c || 0),
     maxCampaigns: u.perms.maxCampaigns,
+    expiresAt: u.plan_expires_at ? Number(u.plan_expires_at) : null,
+    isTrial: Boolean(u.plan_is_trial) && !expired,
+    isExpired: expired,
     plans: plans.map((p) => ({
       id: p.id,
       name: p.name,

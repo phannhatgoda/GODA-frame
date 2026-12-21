@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, Check, Copy, Crown, MessageCircle, Minus, QrCode, Sparkles, X } from "lucide-react";
+import { ArrowRight, Check, Copy, Crown, ExternalLink, MessageCircle, Minus, QrCode, Sparkles, X } from "lucide-react";
 import { cx } from "@/components/ui";
 import { FEATURE_META, type FeatureKey, type PlanDef } from "@/lib/features";
 
@@ -11,9 +11,11 @@ export interface PricingSectionConfig {
   subtitle: string;
   showPrices: boolean;
   showComparison: boolean;
-  actionMode: "zalo" | "sepay" | "hybrid";
+  actionMode: "zalo" | "external" | "sepay" | "hybrid";
   zaloPhone: string;
   zaloButtonText: string;
+  externalUrl?: string;
+  externalButtonText?: string;
   sepayBank: string;
   sepayAccount: string;
   sepayAccountName: string;
@@ -174,6 +176,32 @@ export function PricingSection({
                     >
                       {loggedIn ? "Vào Dashboard" : "Bắt đầu miễn phí"} <ArrowRight className="size-4" />
                     </Link>
+                  ) : cfg.actionMode === "external" && cfg.externalUrl?.trim() ? (
+                    <a
+                      href={
+                        editable
+                          ? undefined
+                          : (() => {
+                              try {
+                                const u = new URL(cfg.externalUrl!.trim());
+                                u.searchParams.set("app", "frame");
+                                u.searchParams.set("plan", p.id);
+                                if (userId) u.searchParams.set("uid", userId);
+                                return u.toString();
+                              } catch {
+                                return cfg.externalUrl!.trim();
+                              }
+                            })()
+                      }
+                      target={editable ? undefined : "_blank"}
+                      rel={editable ? undefined : "noopener noreferrer"}
+                      className={cx(
+                        "inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition active:scale-[.985]",
+                        highlighted ? "bg-brand text-white hover:bg-brand-600" : "bg-ink text-white hover:bg-ink-2",
+                      )}
+                    >
+                      {cfg.externalButtonText || "Mua gói tại GODA"} <ExternalLink className="size-4" />
+                    </a>
                   ) : canSepay ? (
                     <button
                       type="button"

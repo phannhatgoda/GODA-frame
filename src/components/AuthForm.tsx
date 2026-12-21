@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Clock, ExternalLink } from "lucide-react";
 import { api, Button, Field, Input } from "./ui";
 
 declare global {
@@ -29,6 +30,7 @@ export function AuthForm({
   const next = useSearchParams().get("next");
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
+  const [pendingInfo, setPendingInfo] = useState<{ message: string; contactUrl?: string } | null>(null);
   const [cfToken, setCfToken] = useState("");
   const loadedAt = useRef<number>(Date.now());
   const widgetRef = useRef<HTMLDivElement>(null);
@@ -88,7 +90,7 @@ export function AuthForm({
     setLoading(true);
     const f = Object.fromEntries(new FormData(e.currentTarget));
     try {
-      const r = await api<{ redirect: string }>(`/api/auth/${mode}`, {
+      const r = await api<{ redirect?: string; pending?: boolean; message?: string; contactUrl?: string }>(`/api/auth/${mode}`, {
         method: "POST",
         json: {
           ...f,
@@ -96,7 +98,15 @@ export function AuthForm({
           elapsedMs: Date.now() - loadedAt.current,
         },
       });
-      const target = next && next.startsWith("/") && !next.startsWith("//") ? next : r.redirect;
+      if (r.pending) {
+        setPendingInfo({
+          message: r.message || "Tài khoản của bạn đã được ghi nhận và đang chờ quản trị viên phê duyệt.",
+          contactUrl: r.contactUrl,
+        });
+        setLoading(false);
+        return;
+      }
+      const target = next && next.startsWith("/") && !next.startsWith("//") ? next : (r.redirect || "/dashboard");
       window.location.assign(target);
       return;
     } catch (e) {
@@ -109,6 +119,36 @@ export function AuthForm({
         setCfToken("");
       }
     }
+  }
+
+  if (pendingInfo) {
+    return (
+      <div className="animate-in rounded-2xl border border-amber-200 bg-amber-50/70 p-6">
+        <span className="grid size-11 place-items-center rounded-xl bg-amber-100 text-amber-700">
+          <Clock className="size-5" />
+        </span>
+        <h2 className="mt-4 text-xl font-bold text-ink">Đã tiếp nhận đăng ký — Chờ duyệt</h2>
+        <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-2">{pendingInfo.message}</p>
+        <div className="mt-5 flex flex-wrap gap-2.5">
+          {pendingInfo.contactUrl && (
+            <a
+              href={pendingInfo.contactUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-medium text-white transition hover:bg-brand-600"
+            >
+              Liên hệ duyệt nhanh <ExternalLink className="size-3.5" />
+            </a>
+          )}
+          <Link
+            href="/login"
+            className="inline-flex h-10 items-center rounded-xl border border-line bg-white px-4 text-sm font-medium text-ink transition hover:bg-surface-2"
+          >
+            Quay lại đăng nhập
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   return (

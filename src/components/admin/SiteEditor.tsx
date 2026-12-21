@@ -739,12 +739,34 @@ function SectionForm({ s, upd }: { s: HomeSection; upd: (p: Partial<HomeSection>
           </div>
 
           <Field label="Hành vi khi khách bấm nâng cấp / mua gói">
-            <Select value={s.actionMode || "zalo"} onChange={(e) => upd({ actionMode: e.target.value as "zalo" | "sepay" | "hybrid" })}>
+            <Select value={s.actionMode || "zalo"} onChange={(e) => upd({ actionMode: e.target.value as "zalo" | "external" | "sepay" | "hybrid" })}>
               <option value="zalo">Chỉ liên hệ qua Zalo (điền SĐT)</option>
+              <option value="external">Chuyển sang cổng mua gói tập trung (VD: goda.media)</option>
               <option value="sepay">Mua tự động qua SePay (VietQR)</option>
               <option value="hybrid">Kết hợp (Có giá số → SePay QR · Chữ &quot;Liên hệ&quot; → Zalo)</option>
             </Select>
           </Field>
+
+          {s.actionMode === "external" && (
+            <div className="space-y-2.5 rounded-xl border border-line bg-canvas/70 p-3">
+              <div className="text-xs font-semibold text-ink">Cổng thanh toán / mua gói tập trung</div>
+              <Field label="URL trang mua gói" hint="Tự động gắn thêm ?app=frame&plan=...&uid=... khi khách bấm">
+                <Input
+                  value={s.externalUrl || ""}
+                  onChange={(e) => upd({ externalUrl: e.target.value })}
+                  placeholder="https://goda.media/pricing"
+                  className="h-9 font-mono text-xs"
+                />
+              </Field>
+              <Field label="Chữ nút chuyển hướng">
+                <Input
+                  value={s.externalButtonText || "Mua gói tại GODA"}
+                  onChange={(e) => upd({ externalButtonText: e.target.value })}
+                  className="h-9 text-xs"
+                />
+              </Field>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-2.5">
             <Field label="Số điện thoại Zalo" hint="VD: 0901234567">

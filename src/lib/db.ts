@@ -125,10 +125,14 @@ const SCHEMA = [
     updated_at BIGINT NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS idx_campaign_guests_camp ON campaign_guests(campaign_id, created_at DESC)`,
+  // v6 — plan expiration & trial support for users
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS plan_expires_at BIGINT`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS plan_is_trial BOOLEAN NOT NULL DEFAULT FALSE`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS fallback_plan TEXT NOT NULL DEFAULT 'free'`,
 ];
 
 /** Bump when SCHEMA changes; every statement above must stay idempotent. */
-const SCHEMA_VERSION = 5;
+const SCHEMA_VERSION = 6;
 
 type Sql = ReturnType<typeof postgres>;
 const g = globalThis as unknown as { __godaSql?: Sql; __godaReady?: Promise<void> };

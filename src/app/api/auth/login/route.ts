@@ -23,6 +23,9 @@ export const POST = handle(async (req: Request) => {
 
   const u = await one<DbUser>("SELECT * FROM users WHERE email = ?", [email]);
   if (!u || !(await verifyPassword(password, u.password_hash))) throw new HttpError(401, "Email hoặc mật khẩu không đúng");
+  if (u.status === "pending") {
+    throw new HttpError(403, "Tài khoản của bạn đang chờ quản trị viên phê duyệt. Vui lòng chờ kích hoạt hoặc liên hệ quản trị viên.");
+  }
   if (u.status !== "active") throw new HttpError(403, "Tài khoản đang bị tạm khoá. Liên hệ quản trị viên.");
   await createSession(u.id);
   return ok({ ok: true, redirect: u.role === "user" ? "/dashboard" : "/admin" });

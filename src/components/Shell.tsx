@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { BarChart3, Bot, Check, Code2, Crown, Database, ExternalLink, Palette, Globe, LayoutGrid, LogOut, Moon, Package, Plus, ScrollText, Shield, Sparkles, Sun, UserRound, Users, Layers, X } from "lucide-react";
 import { api, Button, cx, Logo, useToast } from "./ui";
+import { AdminPwaBar } from "./admin/AdminPwaBar";
 import type { UpgradeSettings } from "@/lib/siteTypes";
 
 export interface ShellPlanInfo {
@@ -11,6 +12,9 @@ export interface ShellPlanInfo {
   currentName: string;
   usedCampaigns: number;
   maxCampaigns: number;
+  expiresAt?: number | null;
+  isTrial?: boolean;
+  isExpired?: boolean;
   plans: Array<{
     id: string;
     name: string;
@@ -160,9 +164,18 @@ export function Shell({
                 Nâng cấp
               </span>
             </div>
-            <div className="mt-1 truncate text-sm font-bold text-white">{planInfo.currentName}</div>
+            <div className="mt-1 flex items-center gap-1.5 truncate text-sm font-bold text-white">
+              <span className="truncate">{planInfo.currentName}</span>
+              {planInfo.isTrial && (
+                <span className="shrink-0 rounded-full bg-amber-400/20 px-1.5 py-0.5 text-[9.5px] font-semibold text-amber-300">
+                  Dùng thử
+                </span>
+              )}
+            </div>
             <div className="mt-0.5 text-[11px] text-white/55">
-              {planInfo.usedCampaigns}/{planInfo.maxCampaigns} chiến dịch · Bấm để xem chi tiết
+              {planInfo.expiresAt && !planInfo.isExpired
+                ? `Còn ${Math.max(1, Math.ceil((planInfo.expiresAt - Date.now()) / 86_400_000))} ngày · ${planInfo.usedCampaigns}/${planInfo.maxCampaigns} chiến dịch`
+                : `${planInfo.usedCampaigns}/${planInfo.maxCampaigns} chiến dịch · Bấm để xem chi tiết`}
             </div>
           </button>
         )}
@@ -220,6 +233,7 @@ export function Shell({
       </header>
 
       <main className="mx-auto max-w-[1440px] px-4 pb-24 pt-5 sm:px-6 lg:px-7 lg:pb-8 lg:pt-6">
+        {area === "admin" && <AdminPwaBar />}
         {children}
       </main>
 
@@ -299,7 +313,19 @@ export function Shell({
                         </Button>
                       ) : (
                         <a
-                          href={planInfo.upgrade.contactUrl || "https://zalo.me/"}
+                          href={(() => {
+                            const raw = (planInfo.upgrade.contactUrl || "https://zalo.me/").trim();
+                            if (!raw || /zalo\.me|m\.me|messenger\.com|t\.me/i.test(raw)) return raw || "https://zalo.me/";
+                            try {
+                              const u = new URL(raw);
+                              u.searchParams.set("app", "frame");
+                              u.searchParams.set("plan", p.id);
+                              u.searchParams.set("email", user.email);
+                              return u.toString();
+                            } catch {
+                              return raw;
+                            }
+                          })()}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-brand px-3 text-xs font-semibold text-white transition hover:bg-brand-600"

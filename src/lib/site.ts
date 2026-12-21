@@ -110,9 +110,48 @@ export async function activeBrand(owner: { id: string }, perms: { whiteLabel: bo
 }
 
 /* ---------- Access control (Super Admin) ---------- */
-export interface AccessSettings { allowSignup: boolean; message: string }
-const DEFAULT_ACCESS: AccessSettings = { allowSignup: true, message: "Hệ thống đang tạm đóng đăng ký. Vui lòng liên hệ quản trị viên để được cấp tài khoản." };
+export type SignupMode = "open" | "approval" | "closed";
+
+export interface AccessSettings {
+  allowSignup: boolean;
+  signupMode: SignupMode;
+  message: string;
+  pendingMessage: string;
+  pendingContactUrl: string;
+  trialEnabled: boolean;
+  trialPlan: string;
+  trialDays: number;
+  fallbackPlan: string;
+}
+
+const DEFAULT_ACCESS: AccessSettings = {
+  allowSignup: true,
+  signupMode: "open",
+  message: "Hệ thống đang tạm đóng đăng ký. Vui lòng liên hệ quản trị viên để được cấp tài khoản.",
+  pendingMessage: "Cảm ơn bạn đã đăng ký! Tài khoản của bạn đang chờ quản trị viên phê duyệt. Bạn sẽ có thể đăng nhập ngay sau khi được kích hoạt.",
+  pendingContactUrl: "",
+  trialEnabled: false,
+  trialPlan: "pro",
+  trialDays: 7,
+  fallbackPlan: "free",
+};
 const accessCache = globalThis as unknown as { __godaAccess?: { at: number; v: AccessSettings } };
+
+function normalizeAccess(raw: Partial<AccessSettings> | null | undefined): AccessSettings {
+  const merged = { ...DEFAULT_ACCESS, ...(raw || {}) };
+  const mode: SignupMode =
+    raw?.signupMode === "open" || raw?.signupMode === "approval" || raw?.signupMode === "closed"
+      ? raw.signupMode
+      : merged.allowSignup
+        ? "open"
+        : "closed";
+  return {
+    ...merged,
+    signupMode: mode,
+    allowSignup: mode !== "closed",
+    trialDays: Math.min(365, Math.max(1, Number(merged.trialDays) || 7)),
+  };
+}
 
 export async function getAccess(fresh = false): Promise<AccessSettings> {
   const c = accessCache.__godaAccess;
@@ -120,13 +159,15 @@ export async function getAccess(fresh = false): Promise<AccessSettings> {
   let v = DEFAULT_ACCESS;
   try {
     const r = await one<{ v: string }>("SELECT v FROM settings WHERE k = 'access'");
-    if (r) v = { ...DEFAULT_ACCESS, ...JSON.parse(r.v) };
+    if (r) v = normalizeAccess(JSON.parse(r.v));
   } catch {}
   accessCache.__godaAccess = { at: Date.now(), v };
   return v;
 }
 
-export async function saveAccess(v: AccessSettings) {
-  await run("INSERT INTO settings (k, v, updated_at) VALUES ('access', ?, ?) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v, updated_at = EXCLUDED.updated_at", [JSON.stringify(v), Date.now()]);
-  accessCache.__godaAccess = { at: Date.now(), v };
+export async function saveAccess(v: Partial<AccessSettings>) {
+  const clean = normalizeAccess(v);
+  await run("INSERT INTO settings (k, v, updated_at) VALUES ('access', ?, ?) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v, updated_at = EXCLUDED.updated_at", [JSON.stringify(clean), Date.now()]);
+  accessCache.__godaAccess = { at: Date.now(), v: clean };
+  return clean;
 }
