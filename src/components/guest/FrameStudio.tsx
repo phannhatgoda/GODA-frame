@@ -953,13 +953,23 @@ function DoneSheet({ campaign, done, server, allowCaption, name, accent, onClose
       <div className="animate-in max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[28px] bg-white p-5 text-stone-900 shadow-2xl sm:rounded-[28px]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between">
           <div>
-            <div className="flex items-center gap-2 text-lg font-bold"><span className="grid size-7 place-items-center rounded-full text-white" style={{ background: accent }}><Check className="size-4" /></span>Đã lưu ảnh!</div>
-            <p className="mt-1 text-sm text-stone-500">{server ? "Nếu chưa thấy ảnh trong máy: nhấn giữ ảnh bên dưới → Lưu ảnh." : "Không thấy file? Nhấn giữ ảnh bên dưới để lưu vào máy."}</p>
+            <div className="flex items-center gap-2 text-lg font-bold"><span className="grid size-7 place-items-center rounded-full text-white" style={{ background: accent }}><Check className="size-4" /></span>{server ? "Ảnh của bạn đã sẵn sàng!" : "Đã lưu ảnh!"}</div>
+            {!server && <p className="mt-1 text-sm text-stone-500">Không thấy file trong thư viện? Nhấn giữ ảnh bên dưới 2 giây để lưu về máy.</p>}
           </div>
           <button onClick={onClose} className="rounded-full p-1.5 hover:bg-black/5"><X className="size-5" /></button>
         </div>
+        {server && (
+          <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs leading-relaxed text-amber-950">
+            <b>📱 Đang mở trong Zalo / Facebook:</b> Nhấn giữ vào ảnh bên dưới <b>2 giây</b> → chọn <b>“Lưu ảnh”</b> để lưu ngay vào thư viện máy.
+          </div>
+        )}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={done.url} alt="Ảnh của bạn" className="mx-auto mt-4 max-h-[34dvh] rounded-2xl shadow-lg" />
+        <img
+          src={done.url}
+          alt="Ảnh của bạn"
+          style={{ WebkitTouchCallout: "default", userSelect: "auto" }}
+          className="mx-auto mt-3.5 max-h-[42dvh] rounded-2xl shadow-lg"
+        />
         {server && (
           <div className="mt-4 grid grid-cols-2 gap-2">
             <a href={server} className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-stone-100 text-sm font-semibold"><Download className="size-4" /> Tải lại</a>

@@ -6,6 +6,7 @@ import { api, Button, cx, Field, Input, Textarea, useToast } from "./ui";
 import { VoiceMic } from "./VoiceMic";
 import { AiFrameDesigner, type GeneratedFramePayload } from "./editor/AiFrameDesigner";
 import { TEMPLATES, type BgStyle, type FontId, type TemplateId } from "@/lib/types";
+import type { CommunityStarter } from "@/lib/communityStarters";
 import { TemplateThumb } from "./TemplateThumb";
 
 interface AiSuggestion {
@@ -33,12 +34,14 @@ const AI_PRESETS = [
   "Chiến dịch tuyển dụng Thực tập sinh Tài năng 2026, phong cách trẻ trung",
 ];
 
-export function NewCampaign({ canInvite, premium, canAiCreator = false }: { canInvite: boolean; premium: boolean; canAiCreator?: boolean }) {
+export function NewCampaign({ canInvite, premium, canAiCreator = false, starter }: { canInvite: boolean; premium: boolean; canAiCreator?: boolean; starter?: CommunityStarter }) {
   const router = useRouter();
   const toast = useToast();
-  const [type, setType] = useState<"avatar" | "invitation">("avatar");
-  const [template, setTemplate] = useState<TemplateId>("aura");
-  const [title, setTitle] = useState("");
+  const [type, setType] = useState<"avatar" | "invitation">(starter && (starter.type === "avatar" || canInvite) ? starter.type : "avatar");
+  const [template, setTemplate] = useState<TemplateId>(
+    starter ? (TEMPLATES[starter.template]?.premium && !premium ? "aura" : starter.template) : "aura",
+  );
+  const [title, setTitle] = useState(starter?.title || "");
   const [loading, setLoading] = useState(false);
 
   // v2 AI quick-setup state
@@ -74,6 +77,16 @@ export function NewCampaign({ canInvite, premium, canAiCreator = false }: { canI
   async function create() {
     setLoading(true);
     try {
+      const starterPatch = starter
+        ? {
+            primary: starter.primary,
+            secondary: starter.secondary,
+            background: starter.background,
+            text: starter.text,
+            headline: starter.title,
+            hashtag: starter.hashtag,
+          }
+        : undefined;
       const themePatch = aiDraft
         ? {
             primary: aiDraft.primary,
@@ -88,7 +101,7 @@ export function NewCampaign({ canInvite, premium, canAiCreator = false }: { canI
             hashtag: aiDraft.hashtag,
             caption: aiDraft.caption,
           }
-        : undefined;
+        : starterPatch;
       const r = await api<{ id: string }>("/api/campaigns", {
         method: "POST",
         json: {

@@ -15,6 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import type { CommunityFeed, CommunityItem, CommunitySort } from "@/lib/community";
+import { COMMUNITY_STARTERS, starterPreviewSvg } from "@/lib/communityStarters";
 import { COMMUNITY_CATEGORIES } from "@/lib/types";
 import { cx } from "../ui";
 
@@ -401,6 +402,66 @@ export function CommunitySection({
           </div>
         )}
       </div>
+
+      {/* Curated Vietnamese Seasonal & Event Starters (16 ready-to-use templates) */}
+      {(() => {
+        const filteredStarters = COMMUNITY_STARTERS.filter((st) => {
+          if (type !== "all" && st.type !== type) return false;
+          if (category !== "all" && st.category !== category) return false;
+          if (q.trim()) {
+            const needle = q.trim().toLowerCase();
+            return (
+              st.title.toLowerCase().includes(needle) ||
+              st.badge.toLowerCase().includes(needle) ||
+              st.hashtag.toLowerCase().includes(needle)
+            );
+          }
+          return true;
+        });
+        const shownStarters = fullPage ? filteredStarters : filteredStarters.slice(0, 6);
+        if (shownStarters.length === 0) return null;
+        return (
+          <div className="mt-12">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-wider text-brand">Kho mẫu có sẵn · 1 chạm dùng ngay</div>
+                <h3 className="mt-1 text-xl font-bold tracking-[-0.02em] text-ink">
+                  {fullPage ? `16 mẫu theo dịp lễ & sự kiện Việt Nam (${filteredStarters.length})` : "Mẫu gợi ý theo dịp lễ & sự kiện Việt Nam"}
+                </h3>
+              </div>
+              {!fullPage && (
+                <Link href={editable ? "#" : "/community"} className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline">
+                  Xem trọn bộ 16 mẫu <ArrowRight className="size-3.5" />
+                </Link>
+              )}
+            </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {shownStarters.map((st) => (
+                <Link
+                  key={st.id}
+                  href={editable ? "#" : `/dashboard/new?starter=${st.id}`}
+                  className="group flex items-center gap-3.5 rounded-2xl border border-line bg-white p-3.5 shadow-soft transition hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-lift"
+                >
+                  <div className="checker size-20 shrink-0 overflow-hidden rounded-xl border border-line/70 bg-white p-1">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={starterPreviewSvg(st)} alt={st.title} loading="lazy" className="size-full object-contain transition duration-300 group-hover:scale-105" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10.5px] font-semibold text-brand">{st.badge}</span>
+                      <span className="text-[10.5px] text-ink-3">{st.type === "invitation" ? "Thiệp mời" : "Frame"}</span>
+                    </div>
+                    <div className="mt-1 line-clamp-2 text-sm font-semibold text-ink group-hover:text-brand">{st.title}</div>
+                    <div className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-ink-3 group-hover:text-brand">
+                      Dùng mẫu này <ArrowRight className="size-3" />
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Footer CTA on Homepage */}
       {!fullPage && (
