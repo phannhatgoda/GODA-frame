@@ -7,7 +7,9 @@ import {
 import { cx, Logo } from "@/components/ui";
 import { InteractiveDemo } from "./InteractiveDemo";
 import { UseCasesSection } from "./UseCasesSection";
+import { PricingSection } from "./PricingSection";
 import type { FeatureIcon, HomeSection, SiteSettings } from "@/lib/siteTypes";
+import type { PlanDef } from "@/lib/features";
 
 export const ICONS: Record<FeatureIcon, typeof ScanFace> = {
   "scan-face": ScanFace, wand: Wand2, shield: ShieldCheck, palette: Palette, sparkles: Sparkles, chart: BarChart3,
@@ -43,7 +45,27 @@ function ViewfinderCorners({ className = "border-ink/25" }: { className?: string
  */
 export type PortalCampaign = { slug: string; title: string; type: string; href: string; image: string };
 
-export function HomeView({ site, loggedIn, editable, selected, scope = "platform", campaigns = [], signupOpen = true }: { site: SiteSettings; loggedIn: boolean; editable?: boolean; selected?: string | null; scope?: "platform" | "portal"; campaigns?: PortalCampaign[]; signupOpen?: boolean }) {
+export function HomeView({
+  site,
+  loggedIn,
+  userId,
+  plans = [],
+  editable,
+  selected,
+  scope = "platform",
+  campaigns = [],
+  signupOpen = true,
+}: {
+  site: SiteSettings;
+  loggedIn: boolean;
+  userId?: string;
+  plans?: PlanDef[];
+  editable?: boolean;
+  selected?: string | null;
+  scope?: "platform" | "portal";
+  campaigns?: PortalCampaign[];
+  signupOpen?: boolean;
+}) {
   const [menuOpen, setMenuOpen] = useState(false);
   const portal = scope === "portal";
   const brand = {
@@ -386,6 +408,19 @@ export function HomeView({ site, loggedIn, editable, selected, scope = "platform
                   })}
                 </div>
               </div>,
+            );
+          case "pricing":
+            if (portal) return null;
+            return wrap(
+              s,
+              <PricingSection
+                cfg={s}
+                plans={plans}
+                loggedIn={loggedIn}
+                userId={userId}
+                signupOpen={signupOpen}
+                editable={editable}
+              />,
             );
           case "cta":
             return wrap(

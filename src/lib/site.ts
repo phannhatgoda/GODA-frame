@@ -1,6 +1,6 @@
 import "server-only";
 import { one, run } from "./db";
-import { DEFAULT_DEMO_SECTION, DEFAULT_LOGIN, DEFAULT_NAV, DEFAULT_SITE, DEFAULT_UPGRADE, DEFAULT_USECASES_SECTION, siteSchema, type SiteSettings } from "./siteTypes";
+import { DEFAULT_DEMO_SECTION, DEFAULT_LOGIN, DEFAULT_NAV, DEFAULT_PRICING_SECTION, DEFAULT_SITE, DEFAULT_UPGRADE, DEFAULT_USECASES_SECTION, siteSchema, type SiteSettings } from "./siteTypes";
 
 const g = globalThis as unknown as { __godaSite?: { at: number; v: SiteSettings } };
 
@@ -10,17 +10,24 @@ const g = globalThis as unknown as { __godaSite?: { at: number; v: SiteSettings 
  * all 6 live blocks without losing any customized text.
  */
 function upgradeLegacyHome(site: SiteSettings): SiteSettings {
-  if ((site.home.v ?? 0) >= 2) return site;
+  const curV = site.home.v ?? 0;
+  if (curV >= 3) return site;
   const sections = [...site.home.sections];
-  if (!sections.some((s) => s.type === "demo")) {
-    const heroIdx = sections.findIndex((s) => s.type === "hero");
-    sections.splice(heroIdx >= 0 ? heroIdx + 1 : 0, 0, structuredClone(DEFAULT_DEMO_SECTION));
+  if (curV < 2) {
+    if (!sections.some((s) => s.type === "demo")) {
+      const heroIdx = sections.findIndex((s) => s.type === "hero");
+      sections.splice(heroIdx >= 0 ? heroIdx + 1 : 0, 0, structuredClone(DEFAULT_DEMO_SECTION));
+    }
+    if (!sections.some((s) => s.type === "usecases")) {
+      const stepsIdx = sections.findIndex((s) => s.type === "steps");
+      sections.splice(stepsIdx >= 0 ? stepsIdx + 1 : sections.length, 0, structuredClone(DEFAULT_USECASES_SECTION));
+    }
   }
-  if (!sections.some((s) => s.type === "usecases")) {
-    const stepsIdx = sections.findIndex((s) => s.type === "steps");
-    sections.splice(stepsIdx >= 0 ? stepsIdx + 1 : sections.length, 0, structuredClone(DEFAULT_USECASES_SECTION));
+  if (curV < 3 && !sections.some((s) => s.type === "pricing")) {
+    const ctaIdx = sections.findIndex((s) => s.type === "cta");
+    sections.splice(ctaIdx >= 0 ? ctaIdx : sections.length, 0, structuredClone(DEFAULT_PRICING_SECTION));
   }
-  return { ...site, home: { v: 2, sections } };
+  return { ...site, home: { v: 3, sections } };
 }
 
 export async function getSite(fresh = false): Promise<SiteSettings> {
@@ -52,7 +59,7 @@ export async function getSite(fresh = false): Promise<SiteSettings> {
 
 export async function saveSite(v: SiteSettings) {
   const cleanDomains = [...new Set((v.sharedDomains || []).map((d) => d.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "")).filter((d) => d.includes(".")))];
-  const normalized: SiteSettings = { ...v, sharedDomains: cleanDomains, home: { ...v.home, v: 2 } };
+  const normalized: SiteSettings = { ...v, sharedDomains: cleanDomains, home: { ...v.home, v: 3 } };
   await run("INSERT INTO settings (k, v, updated_at) VALUES ('site', ?, ?) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v, updated_at = EXCLUDED.updated_at", [JSON.stringify(normalized), Date.now()]);
   g.__godaSite = { at: Date.now(), v: normalized };
 }

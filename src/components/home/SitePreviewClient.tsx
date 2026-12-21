@@ -1,9 +1,20 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { SiteSettings } from "@/lib/siteTypes";
+import type { PlanDef } from "@/lib/features";
 import { HomeView, type PortalCampaign } from "./HomeView";
 
-export function SitePreviewClient({ initial, scope = "platform", campaigns = [] }: { initial: SiteSettings; scope?: "platform" | "portal"; campaigns?: PortalCampaign[] }) {
+export function SitePreviewClient({
+  initial,
+  plans = [],
+  scope = "platform",
+  campaigns = [],
+}: {
+  initial: SiteSettings;
+  plans?: PlanDef[];
+  scope?: "platform" | "portal";
+  campaigns?: PortalCampaign[];
+}) {
   const [site, setSite] = useState(initial);
   const [sel, setSel] = useState<string | null>(null);
   useEffect(() => {
@@ -24,5 +35,5 @@ export function SitePreviewClient({ initial, scope = "platform", campaigns = [] 
     window.parent?.postMessage({ type: "goda:site-ready" }, location.origin);
     return () => window.removeEventListener("message", on);
   }, []);
-  return <HomeView site={site} loggedIn={false} editable selected={sel} scope={scope} campaigns={campaigns} />;
+  return <HomeView site={site} plans={plans} loggedIn={false} editable selected={sel} scope={scope} campaigns={campaigns} />;
 }

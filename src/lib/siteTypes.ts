@@ -52,6 +52,24 @@ export const sectionSchema = z.discriminatedUnion("type", [
     metrics: z.array(z.object({ value: str(30), label: str(140) })).max(6),
   }),
   z.object({ ...base, type: z.literal("features"), title: str(160), items: z.array(z.object({ icon: z.enum(FEATURE_ICONS), title: str(80), desc: str(240) })).max(12) }),
+  z.object({
+    ...base,
+    type: z.literal("pricing"),
+    badge: str(80),
+    title: str(160),
+    subtitle: str(300),
+    showPrices: z.boolean().default(true),
+    showComparison: z.boolean().default(true),
+    actionMode: z.enum(["zalo", "sepay", "hybrid"]).default("zalo"),
+    zaloPhone: str(30).default(""),
+    zaloButtonText: str(40).default("Liên hệ qua Zalo"),
+    sepayBank: str(40).default(""),
+    sepayAccount: str(40).default(""),
+    sepayAccountName: str(80).default(""),
+    sepayPrefix: str(20).default("GODA"),
+    sepayButtonText: str(40).default("Thanh toán QR (SePay)"),
+    highlightedPlanId: str(40).default("pro"),
+  }),
   z.object({ ...base, type: z.literal("cta"), title: str(160), desc: str(300), button: str(40) }),
   z.object({ ...base, type: z.literal("text"), title: str(160), body: str(2000) }),
   // brand portals only: auto-lists the owner's published campaigns
@@ -211,6 +229,26 @@ export const DEFAULT_USECASES_SECTION: Extract<HomeSection, { type: "usecases" }
   ],
 };
 
+export const DEFAULT_PRICING_SECTION: Extract<HomeSection, { type: "pricing" }> = {
+  id: "pricing",
+  type: "pricing",
+  visible: true,
+  badge: "Bảng giá & So sánh gói",
+  title: "Lựa chọn gói phù hợp cho sự kiện và doanh nghiệp của bạn.",
+  subtitle: "Bắt đầu miễn phí ngay hôm nay, nâng cấp linh hoạt khi quy mô sự kiện lớn hơn.",
+  showPrices: true,
+  showComparison: true,
+  actionMode: "zalo",
+  zaloPhone: "",
+  zaloButtonText: "Liên hệ qua Zalo",
+  sepayBank: "",
+  sepayAccount: "",
+  sepayAccountName: "",
+  sepayPrefix: "GODA",
+  sepayButtonText: "Thanh toán QR (SePay)",
+  highlightedPlanId: "pro",
+};
+
 export const DEFAULT_SITE: SiteSettings = {
   brand: { name: "GODA.Frame", slogan: "", showNameWithLogo: true, logoUrl: "", iconUrl: "", primary: "#FF5A1F", ink: "#0C0A09" },
   nav: DEFAULT_NAV,
@@ -223,7 +261,7 @@ export const DEFAULT_SITE: SiteSettings = {
     ogImage: "",
   },
   home: {
-    v: 2,
+    v: 3,
     sections: [
       {
         id: "hero", type: "hero", visible: true, badge: "GODA.Frame v2 · Tự động hoá bằng AI",
@@ -252,6 +290,7 @@ export const DEFAULT_SITE: SiteSettings = {
           { icon: "chart", title: "Đo lường lan toả", desc: "Lượt xem, lượt tạo, tỉ lệ chuyển đổi, thiết bị, nguồn truy cập theo ngày." },
         ],
       },
+      DEFAULT_PRICING_SECTION,
       { id: "cta", type: "cta", visible: true, title: "Year End Party, Kick-off, Ngày hội văn hoá, Gala tri ân…", desc: "Mỗi sự kiện nội bộ đều có thể có một “màu áo số” riêng. Bắt đầu miễn phí ngay hôm nay.", button: "Bắt đầu miễn phí" },
     ],
   },
@@ -266,6 +305,7 @@ export function newSection(type: SectionType): HomeSection {
     case "steps": return { id, type, visible: true, title: "Quy trình", items: [{ title: "Bước 1", desc: "Mô tả" }, { title: "Bước 2", desc: "Mô tả" }, { title: "Bước 3", desc: "Mô tả" }] };
     case "usecases": return { ...structuredClone(DEFAULT_USECASES_SECTION), id };
     case "features": return { id, type, visible: true, title: "Tính năng", items: [{ icon: "sparkles", title: "Tính năng mới", desc: "Mô tả ngắn" }] };
+    case "pricing": return { ...DEFAULT_PRICING_SECTION, id };
     case "cta": return { id, type, visible: true, title: "Sẵn sàng bắt đầu?", desc: "Tạo chiến dịch đầu tiên chỉ trong 5 phút.", button: "Dùng miễn phí" };
     case "text": return { id, type, visible: true, title: "Tiêu đề", body: "Nội dung…" };
     case "campaigns": return { id, type, visible: true, title: "Các chiến dịch đang diễn ra", subtitle: "Chọn một chiến dịch để tạo avatar hoặc thiệp mời của bạn." };
@@ -278,6 +318,7 @@ export const SECTION_LABEL: Record<SectionType, string> = {
   steps: "Các bước",
   usecases: "Ứng dụng & chỉ số",
   features: "Lưới tính năng",
+  pricing: "Bảng giá & So sánh gói",
   cta: "Khối kêu gọi",
   text: "Đoạn văn tự do",
   campaigns: "Danh sách chiến dịch",

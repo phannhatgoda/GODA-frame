@@ -128,7 +128,7 @@ export function SiteEditor({ initial, defaults, scope, endpoint, previewSrc, ogP
   const setLogin = (p: Partial<LoginSettings>) => setSite((s) => ({ ...s, login: { ...s.login, ...p } }));
   const setSeo = (p: Partial<SiteSettings["seo"]>) => setSite((s) => ({ ...s, seo: { ...s.seo, ...p } }));
   const sections = site.home.sections;
-  const setSections = (l: HomeSection[]) => setSite((s) => ({ ...s, home: { ...s.home, v: 2, sections: l } }));
+  const setSections = (l: HomeSection[]) => setSite((s) => ({ ...s, home: { ...s.home, v: 3, sections: l } }));
   const updSection = (id: string, p: Partial<HomeSection>) => {
     setSections(sections.map((x) => (x.id === id ? ({ ...x, ...p } as HomeSection) : x)));
     setScrollTo(id);
@@ -710,6 +710,77 @@ function SectionForm({ s, upd }: { s: HomeSection; upd: (p: Partial<HomeSection>
               </>
             );
           }} />
+        </>
+      );
+    case "pricing":
+      return (
+        <>
+          <Field label="Nhãn nhỏ phía trên"><Input value={s.badge} onChange={(e) => upd({ badge: e.target.value })} /></Field>
+          <Field label="Tiêu đề khối"><Textarea rows={2} value={s.title} onChange={(e) => upd({ title: e.target.value })} /></Field>
+          <Field label="Mô tả"><Textarea rows={2} value={s.subtitle} onChange={(e) => upd({ subtitle: e.target.value })} /></Field>
+
+          <div className="space-y-2 rounded-xl border border-line bg-canvas/70 p-3">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-medium text-ink">Hiển thị giá tiền của từng gói</span>
+              <Switch checked={s.showPrices !== false} onChange={(v) => upd({ showPrices: v })} />
+            </div>
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-medium text-ink">Hiển thị bảng so sánh chi tiết bên dưới</span>
+              <Switch checked={s.showComparison !== false} onChange={(v) => upd({ showComparison: v })} />
+            </div>
+          </div>
+
+          <Field label="Hành vi khi khách bấm nâng cấp / mua gói">
+            <Select value={s.actionMode || "zalo"} onChange={(e) => upd({ actionMode: e.target.value as "zalo" | "sepay" | "hybrid" })}>
+              <option value="zalo">Chỉ liên hệ qua Zalo (điền SĐT)</option>
+              <option value="sepay">Mua tự động qua SePay (VietQR)</option>
+              <option value="hybrid">Kết hợp (Có giá số → SePay QR · Chữ &quot;Liên hệ&quot; → Zalo)</option>
+            </Select>
+          </Field>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <Field label="Số điện thoại Zalo" hint="VD: 0901234567">
+              <Input value={s.zaloPhone || ""} onChange={(e) => upd({ zaloPhone: e.target.value })} placeholder="0901234567" className="font-mono text-xs" />
+            </Field>
+            <Field label="Chữ nút Zalo">
+              <Input value={s.zaloButtonText || "Liên hệ qua Zalo"} onChange={(e) => upd({ zaloButtonText: e.target.value })} />
+            </Field>
+          </div>
+
+          {(s.actionMode === "sepay" || s.actionMode === "hybrid") && (
+            <div className="space-y-2.5 rounded-xl border border-line bg-canvas/70 p-3">
+              <div className="text-xs font-semibold text-ink">Cấu hình thanh toán tự động SePay (VietQR)</div>
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="Mã ngân hàng" hint="MB, VCB, TCB, ACB, TPB...">
+                  <Input value={s.sepayBank || ""} onChange={(e) => upd({ sepayBank: e.target.value })} placeholder="MB" className="h-9 font-mono text-xs" />
+                </Field>
+                <Field label="Số tài khoản">
+                  <Input value={s.sepayAccount || ""} onChange={(e) => upd({ sepayAccount: e.target.value })} placeholder="0123456789" className="h-9 font-mono text-xs" />
+                </Field>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="Tên chủ tài khoản">
+                  <Input value={s.sepayAccountName || ""} onChange={(e) => upd({ sepayAccountName: e.target.value })} placeholder="CONG TY GODA MEDIA" className="h-9 text-xs" />
+                </Field>
+                <Field label="Tiền tố nội dung CK">
+                  <Input value={s.sepayPrefix || "GODA"} onChange={(e) => upd({ sepayPrefix: e.target.value })} placeholder="GODA" className="h-9 font-mono text-xs" />
+                </Field>
+              </div>
+              <Field label="Chữ nút thanh toán SePay">
+                <Input value={s.sepayButtonText || "Thanh toán QR (SePay)"} onChange={(e) => upd({ sepayButtonText: e.target.value })} className="h-9 text-xs" />
+              </Field>
+              <p className="text-[11px] text-ink-3">
+                Webhook tự nâng cấp trên SePay: <code className="rounded bg-white px-1">/api/webhooks/sepay</code>. Giá tiền & danh sách gói tự đồng bộ từ mục <b>Gói dịch vụ (/admin/plans)</b>.
+              </p>
+            </div>
+          )}
+
+          <Field label="ID gói nổi bật (gắn nhãn Phổ biến nhất)" hint="VD: pro hoặc business">
+            <Input value={s.highlightedPlanId || "pro"} onChange={(e) => upd({ highlightedPlanId: e.target.value })} className="font-mono text-xs" />
+          </Field>
+          <p className="rounded-xl bg-stone-50 p-3 text-xs text-ink-3">
+            Mẹo: Bạn có thể thêm mục <b>Bảng giá</b> với đường dẫn <code className="rounded bg-white px-1">#pricing</code> ở tab <b>Thương hiệu & Menu</b> để khách bấm thẳng từ thanh menu.
+          </p>
         </>
       );
     case "cta":
