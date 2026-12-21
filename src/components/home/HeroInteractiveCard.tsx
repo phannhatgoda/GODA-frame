@@ -4,6 +4,7 @@ import {
   Check,
   Download,
   ExternalLink,
+  Flame,
   ImagePlus,
   Link2,
   Loader2,
@@ -23,6 +24,7 @@ export interface HeroCampaignData {
   slug: string;
   title: string;
   config: FrameConfig;
+  isHot?: boolean;
 }
 
 const DEFAULT_HERO_CONFIG: FrameConfig = {
@@ -50,12 +52,20 @@ const TEXT_EFFECTS: { id: string; label: string; color: string; effect: TextEffe
   { id: "3d", label: "Nổi 3D", color: "#FFFFFF", effect: "3d", effectColor: "#C8102E", gradientTo: "#FF5A1F", intensity: 75 },
 ];
 
-function safeFrameSrc(url: string): string {
-  const s = (url || "").trim();
-  if (!s) return "/samples/avatar-ring.svg";
-  if (s.startsWith("/")) return s;
-  if (/^https?:\/\//i.test(s)) return `/api/proxy-image?url=${encodeURIComponent(s)}`;
-  return s;
+function loadHeroFrame(url: string): Promise<HTMLImageElement> {
+  const src = (url || "").trim() || "/samples/avatar-ring.svg";
+  // Load directly first (same as FrameStudio) — works for both /api/files/... and public R2 CDN URLs without auth!
+  return loadImage(src).catch(
+    () =>
+      // Fallback without crossOrigin so the frame ALWAYS displays visibly even if a custom CDN omits CORS headers
+      new Promise<HTMLImageElement>((resolve, reject) => {
+        const img = new Image();
+        img.decoding = "async";
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error("Không tải được ảnh khung"));
+        img.src = src;
+      }),
+  );
 }
 
 export function HeroInteractiveCard({
@@ -69,8 +79,18 @@ export function HeroInteractiveCard({
 }) {
   const baseCfg = campaign?.config?.frameUrl ? campaign.config : DEFAULT_HERO_CONFIG;
   const slug = campaign?.slug || "";
-  const linkHref = slug ? `/f/${slug}?src=home-hero` : "/dashboard/new";
-  const displayUrl = slug ? `${hostDomain}/f/${slug}` : "frame.congty.vn/year-end-2026";
+  const cleanDomain = hostDomain.replace(/^www\./i, "");
+  const supportsSubdomain = cleanDomain === "khunghinh.app" || !cleanDomain.startsWith("frame.");
+  const displayUrl = slug
+    ? supportsSubdomain
+      ? `${slug}.${cleanDomain}`
+      : `${cleanDomain}/f/${slug}`
+    : "year-end-2026.khunghinh.app";
+  const linkHref = slug
+    ? supportsSubdomain
+      ? `https://${slug}.${cleanDomain}?src=home-hero`
+      : `/f/${slug}?src=home-hero`
+    : "/dashboard/new";
 
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -118,10 +138,10 @@ export function HeroInteractiveCard({
     return () => io.disconnect();
   }, []);
 
-  // Load real frame image
+  // Load real frame image directly (with automatic fallback)
   useEffect(() => {
     let alive = true;
-    loadImage(safeFrameSrc(baseCfg.frameUrl))
+    loadHeroFrame(baseCfg.frameUrl)
       .then((img) => {
         if (alive) setFrameImg(img);
       })
@@ -192,69 +212,30 @@ export function HeroInteractiveCard({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    render(ctx, cfg, { frame: frameImg, photo, values, guides: false });
-
-    // When no photo is uploaded yet, draw a crisp subtle portrait silhouette behind the frame
+    // Build a clean studio portrait silhouette as the placeholder photo so render()
+    // obeys cfg.photo.layer (below/above), cfg.photo.shape, frameImg, and cfg.texts identically to /f/[slug]!
+    let effectivePhoto = photo;
     if (!photo.img && cfg.photo.enabled) {
-      ctx.save();
-      const { x, y, w, h, shape } = cfg.photo;
-      ctx.beginPath();
-      if (shape === "circle") ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
-      else if (shape === "rounded") ctx.roundRect(x, y, w, h, Math.min(w, h) * 0.08);
-      else ctx.rect(x, y, w, h);
-      ctx.clip();
-
-      const grad = ctx.createLinearGradient(x, y, x, y + h);
+      const ph = document.createElement("canvas");
+      ph.width = 512;
+      ph.height = 512;
+      const pctx = ph.getContext("2d")!;
+      const grad = pctx.createLinearGradient(0, 0, 0, 512);
       grad.addColorStop(0, "#E7E5E4");
       grad.addColorStop(1, "#D6D3D1");
-      ctx.fillStyle = grad;
-      ctx.fillRect(x, y, w, h);
-
-      // Clean minimalist head & shoulders silhouette
-      const cx = x + w / 2;
-      ctx.fillStyle = "#A8A29E";
-      ctx.beginPath();
-      ctx.arc(cx, y + h * 0.36, w * 0.17, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(cx, y + h * 0.88, w * 0.31, h * 0.34, 0, Math.PI, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // Redraw frame & text on top of silhouette
-      if (frameImg) ctx.drawImage(frameImg, 0, 0, cfg.width, cfg.height);
-      if (Object.keys(values).length > 0) {
-        render(ctx, { ...cfg, photo: { ...cfg.photo, enabled: false } }, { frame: null, photo: emptyPhoto(), values, guides: false });
-        // Actually re-composite cleanly: silhouette + frame + text
-        ctx.clearRect(0, 0, cfg.width, cfg.height);
-        ctx.fillStyle = cfg.bgFill;
-        ctx.fillRect(0, 0, cfg.width, cfg.height);
-        ctx.save();
-        ctx.beginPath();
-        if (shape === "circle") ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
-        else if (shape === "rounded") ctx.roundRect(x, y, w, h, Math.min(w, h) * 0.08);
-        else ctx.rect(x, y, w, h);
-        ctx.clip();
-        ctx.fillStyle = grad;
-        ctx.fillRect(x, y, w, h);
-        ctx.fillStyle = "#A8A29E";
-        ctx.beginPath();
-        ctx.arc(cx, y + h * 0.36, w * 0.17, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.ellipse(cx, y + h * 0.88, w * 0.31, h * 0.34, 0, Math.PI, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-        if (frameImg) ctx.drawImage(frameImg, 0, 0, cfg.width, cfg.height);
-        // Draw text on top
-        const tmp = document.createElement("canvas");
-        tmp.width = cfg.width;
-        tmp.height = cfg.height;
-        const tctx = tmp.getContext("2d")!;
-        render(tctx, { ...cfg, bgFill: "transparent", photo: { ...cfg.photo, enabled: false } }, { frame: null, photo: emptyPhoto(), values, guides: false });
-        ctx.drawImage(tmp, 0, 0);
-      }
+      pctx.fillStyle = grad;
+      pctx.fillRect(0, 0, 512, 512);
+      pctx.fillStyle = "#A8A29E";
+      pctx.beginPath();
+      pctx.arc(256, 184, 88, 0, Math.PI * 2);
+      pctx.fill();
+      pctx.beginPath();
+      pctx.ellipse(256, 452, 162, 174, 0, Math.PI, Math.PI * 2);
+      pctx.fill();
+      effectivePhoto = { ...emptyPhoto(), img: ph, natW: 512, natH: 512 };
     }
+
+    render(ctx, cfg, { frame: frameImg, photo: effectivePhoto, values, guides: false });
   }, [effectiveConfig, frameImg, photo]);
 
   const runFaceAlign = useCallback(
@@ -406,7 +387,11 @@ export function HeroInteractiveCard({
 
   function copyLink() {
     if (editable) return;
-    const full = slug ? `${window.location.origin}/f/${slug}` : window.location.href;
+    const full = slug
+      ? supportsSubdomain
+        ? `https://${slug}.${cleanDomain}`
+        : `${window.location.origin}/f/${slug}`
+      : window.location.href;
     navigator.clipboard?.writeText(full).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
@@ -448,19 +433,27 @@ export function HeroInteractiveCard({
       )}
     >
       <div className="relative rounded-[28px] border border-line bg-white p-4 shadow-lift">
-        {/* Top link bar — real clickable link + copy button */}
+        {/* Top link bar — real clickable subdomain link + Hot tagline + copy button */}
         <div className="flex items-center justify-between gap-2 pb-3.5">
-          <a
-            href={editable ? undefined : linkHref}
-            target={slug && !editable ? "_blank" : undefined}
-            rel={slug && !editable ? "noopener noreferrer" : undefined}
-            className="group flex min-w-0 items-center gap-2 rounded-full border border-line bg-canvas px-3 py-1 text-[11.5px] font-medium text-ink-2 transition hover:border-brand/50 hover:text-brand"
-            title={slug ? `Mở chiến dịch ${campaign?.title || slug}` : "Tạo trang frame của bạn"}
-          >
-            <span className="size-1.5 shrink-0 rounded-full bg-ok" />
-            <span className="truncate">{displayUrl}</span>
-            {slug && <ExternalLink className="size-3 shrink-0 opacity-50 transition group-hover:opacity-100" />}
-          </a>
+          <div className="flex min-w-0 flex-1 items-center gap-1.5">
+            {campaign?.isHot && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gradient-to-r from-orange-500 to-rose-600 px-2.5 py-1 text-[10.5px] font-bold text-white shadow-xs">
+                <Flame className="size-3 fill-amber-200 text-amber-200" />
+                Frame đang Hot
+              </span>
+            )}
+            <a
+              href={editable ? undefined : linkHref}
+              target={slug && !editable ? "_blank" : undefined}
+              rel={slug && !editable ? "noopener noreferrer" : undefined}
+              className="group flex min-w-0 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1 text-[11.5px] font-medium text-ink-2 transition hover:border-brand/50 hover:text-brand"
+              title={slug ? `Mở chiến dịch ${campaign?.title || slug}` : "Tạo trang frame của bạn"}
+            >
+              <span className="size-1.5 shrink-0 rounded-full bg-ok" />
+              <span className="truncate">{displayUrl}</span>
+              {slug && <ExternalLink className="size-3 shrink-0 opacity-50 transition group-hover:opacity-100" />}
+            </a>
+          </div>
           <button
             type="button"
             onClick={copyLink}

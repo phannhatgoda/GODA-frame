@@ -32,7 +32,7 @@ export function extractCampaignSlug(raw: string): string {
 }
 
 export const sectionSchema = z.discriminatedUnion("type", [
-  z.object({ ...base, type: z.literal("hero"), badge: str(80), title: str(160), highlight: str(60), subtitle: str(400), ctaPrimary: str(40), ctaSecondary: str(40), image: url, campaignSlug: str(600).optional().default("") }),
+  z.object({ ...base, type: z.literal("hero"), badge: str(80), title: str(160), highlight: str(60), subtitle: str(400), ctaPrimary: str(40), ctaSecondary: str(40), image: url, campaignSlug: str(600).optional().default(""), autoHot: z.boolean().optional().default(false) }),
   z.object({
     ...base,
     type: z.literal("demo"),
@@ -291,7 +291,7 @@ export const DEFAULT_SITE: SiteSettings = {
         id: "hero", type: "hero", visible: true, badge: "GODA.Frame v2 · Tự động hoá bằng AI",
         title: "Biến mỗi nhân viên thành đại sứ của sự kiện.", highlight: "đại sứ",
         subtitle: "Mô tả sự kiện bằng 1 câu — AI tự dựng trang frame avatar & thiệp mời mang thương hiệu riêng. Gửi một đường link để CBNV, khách mời tạo ảnh trong 10 giây.",
-        ctaPrimary: "Tạo chiến dịch với AI", ctaSecondary: "Trải nghiệm demo", image: "", campaignSlug: "",
+        ctaPrimary: "Tạo chiến dịch với AI", ctaSecondary: "Trải nghiệm demo", image: "", campaignSlug: "", autoHot: false,
       },
       DEFAULT_DEMO_SECTION,
       DEFAULT_COMMUNITY_SECTION,
@@ -364,7 +364,7 @@ export function defaultPortal(name: string): SiteSettings {
     seo: { title: name, description: "Tạo avatar & thiệp mời cho các sự kiện của chúng tôi.", ogImage: "" },
     home: {
       sections: [
-        { id: "hero", type: "hero", visible: true, badge: name, title: "Cùng lan toả tinh thần sự kiện", highlight: "lan toả", subtitle: "Chọn một chiến dịch bên dưới, tải ảnh và nhận avatar/thiệp mời mang dấu ấn riêng của bạn chỉ trong vài giây.", ctaPrimary: "Bắt đầu ngay", ctaSecondary: "", image: "", campaignSlug: "" },
+        { id: "hero", type: "hero", visible: true, badge: name, title: "Cùng lan toả tinh thần sự kiện", highlight: "lan toả", subtitle: "Chọn một chiến dịch bên dưới, tải ảnh và nhận avatar/thiệp mời mang dấu ấn riêng của bạn chỉ trong vài giây.", ctaPrimary: "Bắt đầu ngay", ctaSecondary: "", image: "", campaignSlug: "", autoHot: false },
         { id: "campaigns", type: "campaigns", visible: true, title: "Các chiến dịch đang diễn ra", subtitle: "" },
       ],
     },

@@ -106,15 +106,65 @@ export function NewCampaign({
     if (!file) return;
     setUploading(true);
     try {
+      // Measure & optimize large Canva/Photoshop files on-device (preserves alpha transparency)
+      const objUrl = URL.createObjectURL(file);
+      let dims = { width: 1080, height: 1080 };
+      let uploadBlob: Blob = file;
+      let uploadName = file.name;
+      try {
+        const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = () => reject(new Error("Không đọc được file ảnh này"));
+          el.src = objUrl;
+        });
+        const natW = img.naturalWidth || 1080;
+        const natH = img.naturalHeight || 1080;
+        const maxSide = 2048;
+        const scale = Math.min(1, maxSide / Math.max(natW, natH));
+        const outW = Math.round(natW * scale);
+        const outH = Math.round(natH * scale);
+        dims = { width: outW, height: outH };
+
+        // Compress to crisp alpha-preserving WebP whenever file > 900KB or oversized (>2048px)
+        if (file.size > 900 * 1024 || scale < 1) {
+          const cv = document.createElement("canvas");
+          cv.width = outW;
+          cv.height = outH;
+          const ctx = cv.getContext("2d");
+          if (ctx) {
+            ctx.drawImage(img, 0, 0, outW, outH);
+            const webp = await new Promise<Blob | null>((r) => cv.toBlob(r, "image/webp", 0.92));
+            if (webp && (webp.size < file.size || file.size > 3.8 * 1024 * 1024)) {
+              uploadBlob = webp;
+              uploadName = file.name.replace(/\.[^.]+$/, "") + ".webp";
+            }
+          }
+        }
+      } finally {
+        URL.revokeObjectURL(objUrl);
+      }
+
+      if (uploadBlob.size > 4 * 1024 * 1024) {
+        throw new Error("File sau khi nén vẫn vượt quá 4MB. Vui lòng xuất ảnh nhỏ hơn 2048px.");
+      }
+
       const fd = new FormData();
-      fd.append("file", file);
-      const res = await api<{ url: string }>("/api/upload", { method: "POST", body: fd });
-      const dims = await new Promise<{ width: number; height: number }>((resolve) => {
-        const img = new Image();
-        img.onload = () => resolve({ width: img.naturalWidth || 1080, height: img.naturalHeight || 1080 });
-        img.onerror = () => resolve({ width: 1080, height: 1080 });
-        img.src = URL.createObjectURL(file);
-      });
+      fd.append("file", uploadBlob, uploadName);
+      const ctrl = new AbortController();
+      const timer = window.setTimeout(() => ctrl.abort(), 30_000);
+      let res: { url: string };
+      try {
+        res = await api<{ url: string }>("/api/upload", { method: "POST", body: fd, signal: ctrl.signal });
+      } catch (err) {
+        if ((err as Error).name === "AbortError") {
+          throw new Error("Tải lên quá thời gian (30 giây). Vui lòng kiểm tra mạng và thử lại.");
+        }
+        throw err;
+      } finally {
+        window.clearTimeout(timer);
+      }
+
       setCustomUpload({ url: res.url, width: dims.width, height: dims.height, name: file.name });
       setPickedStarter(null);
       setDesignedFrame(null);

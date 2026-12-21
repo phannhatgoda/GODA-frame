@@ -545,17 +545,28 @@ function SectionForm({ s, upd }: { s: HomeSection; upd: (p: Partial<HomeSection>
             <Field label="Nút chính"><Input value={s.ctaPrimary} onChange={(e) => upd({ ctaPrimary: e.target.value })} /></Field>
             <Field label="Nút phụ"><Input value={s.ctaSecondary} onChange={(e) => upd({ ctaSecondary: e.target.value })} /></Field>
           </div>
-          <Field
-            label="Nhúng chiến dịch thật vào khung minh hoạ (tuỳ chọn)"
-            hint="Dán slug (VD: ai-thuc-chien) hoặc link /f/... — khách có thể up ảnh, dùng AI căn mặt, tách nền, hiệu ứng chữ & tải ảnh thật ngay đầu trang."
-          >
-            <Input
-              value={s.campaignSlug || ""}
-              onChange={(e) => upd({ campaignSlug: e.target.value })}
-              placeholder="VD: ai-thuc-chien hoặc https://khunghinh.app/f/ai-thuc-chien"
-              className="font-mono text-xs"
-            />
-          </Field>
+          <div className="space-y-3 rounded-xl border border-line bg-canvas/60 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-semibold text-ink">Tự động lấy Frame đang Hot nhất</div>
+                <div className="text-[11px] text-ink-3">Bật để tự chọn chiến dịch đang có nhiều lượt dùng nhất và gắn nhãn “Frame đang Hot”.</div>
+              </div>
+              <Switch checked={Boolean(s.autoHot)} onChange={(v) => upd({ autoHot: v })} />
+            </div>
+            {!s.autoHot && (
+              <Field
+                label="Hoặc nhúng chiến dịch chỉ định bằng tay"
+                hint="Dán slug (VD: nghitet2027) hoặc link /f/... — khách có thể up ảnh, dùng AI căn mặt, tách nền, hiệu ứng chữ & tải ảnh thật."
+              >
+                <Input
+                  value={s.campaignSlug || ""}
+                  onChange={(e) => upd({ campaignSlug: e.target.value })}
+                  placeholder="VD: nghitet2027"
+                  className="font-mono text-xs"
+                />
+              </Field>
+            )}
+          </div>
           <ImageField label="Ảnh tĩnh minh hoạ bên phải (nếu không dùng khung tương tác)" value={s.image} onChange={(u) => upd({ image: u })} hint="Để trống để hiển thị khung tương tác trực tiếp ở trên" />
         </>
       );

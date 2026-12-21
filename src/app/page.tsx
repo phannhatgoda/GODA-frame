@@ -83,30 +83,58 @@ export default async function Home() {
 
   let heroCampaign: HeroCampaignData | null = null;
   const heroSection = site.home.sections.find((s) => s.type === "hero");
+  const autoHot = heroSection?.type === "hero" ? Boolean(heroSection.autoHot) : false;
   const heroSlug = heroSection?.type === "hero" ? extractCampaignSlug(heroSection.campaignSlug || "") : "";
-  if (heroSlug) {
+
+  const parseHeroRow = (row: { id: string; slug: string; title: string; config: string }, isHot: boolean): HeroCampaignData => {
+    const base = defaultConfig("avatar");
+    const parsed = JSON.parse(row.config || "{}") as Partial<FrameConfig>;
+    return {
+      id: row.id,
+      slug: row.slug,
+      title: row.title,
+      isHot,
+      config: {
+        ...base,
+        ...parsed,
+        photo: { ...base.photo, ...(parsed.photo || {}) },
+        texts: Array.isArray(parsed.texts) ? parsed.texts : [],
+      },
+    };
+  };
+
+  if (autoHot) {
+    try {
+      const since = Date.now() - 7 * 86_400_000;
+      const hotRow = await one<{ id: string; slug: string; title: string; config: string }>(
+        `SELECT c.id, c.slug, c.title, c.config
+         FROM campaigns c
+         LEFT JOIN events e ON e.campaign_id = c.id AND e.created_at >= ?
+         WHERE c.status = 'published' AND c.type = 'avatar'
+         GROUP BY c.id
+         ORDER BY
+           SUM(CASE WHEN e.type = 'download' THEN 3 WHEN e.type = 'view' THEN 1 ELSE 0 END) DESC,
+           c.updated_at DESC
+         LIMIT 1`,
+        [since],
+      );
+      if (hotRow) heroCampaign = parseHeroRow(hotRow, true);
+    } catch {}
+  } else if (heroSlug) {
     try {
       const row = await one<{ id: string; slug: string; title: string; config: string }>(
         "SELECT id, slug, title, config FROM campaigns WHERE slug = ? AND status <> 'deleted' LIMIT 1",
         [heroSlug],
       );
-      if (row) {
-        const base = defaultConfig("avatar");
-        const parsed = JSON.parse(row.config || "{}") as Partial<FrameConfig>;
-        heroCampaign = {
-          id: row.id,
-          slug: row.slug,
-          title: row.title,
-          config: {
-            ...base,
-            ...parsed,
-            photo: { ...base.photo, ...(parsed.photo || {}) },
-            texts: Array.isArray(parsed.texts) ? parsed.texts : [],
-          },
-        };
-      }
+      if (row) heroCampaign = parseHeroRow(row, false);
     } catch {}
   }
+
+  // Prefer khunghinh.app subdomain format whenever available in sharedDomains or when visiting khunghinh.app
+  const subdomainDomain =
+    kh || (site.sharedDomains || []).some((d) => d.toLowerCase() === "khunghinh.app")
+      ? "khunghinh.app"
+      : "frame.goda.media";
 
   return (
     <>
@@ -122,7 +150,7 @@ export default async function Home() {
         communityFeed={communityFeed}
         starters={starters}
         heroCampaign={heroCampaign}
-        hostDomain={kh ? "khunghinh.app" : "frame.goda.media"}
+        hostDomain={subdomainDomain}
         signupOpen={access.allowSignup}
       />
     </>
