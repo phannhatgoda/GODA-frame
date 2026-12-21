@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import {
-  ArrowLeft, BarChart3, Check, Copy, Download, Eraser, Eye, ImageUp, Laptop, Link2, Loader2, Lock, Monitor, Palette, Plus, Rocket, RotateCcw, ScanSearch, Smartphone, Sparkles, Trash2, Type, Upload, Wand2, X, Archive,
+  ArrowLeft, BarChart3, Check, Copy, Download, Eraser, Eye, ImageUp, Laptop, Link2, Loader2, Lock, Monitor, Palette, Plus, Rocket, RotateCcw, ScanSearch, Smartphone, Sparkles, Trash2, Type, Upload, Users, Wand2, X, Archive,
 } from "lucide-react";
 import { api, Badge, Button, cx, Field, Input, Segmented, Select, Switch, Textarea, useToast } from "../ui";
 import { FramePlacer } from "./FramePlacer";
@@ -312,6 +312,9 @@ export function CampaignEditor({ initial, perms, appUrl, others = [], sharedDoma
           <Button variant="secondary" size="sm" onClick={() => setDesignerOpen(true)} className="hidden sm:inline-flex">
             <Sparkles className="size-3.5 text-brand" /> AI thiết kế khung
           </Button>
+          <Link href={`/dashboard/c/${c.id}/guests`} className="hidden h-8 items-center gap-1.5 rounded-xl border border-line bg-white px-3 text-[13px] font-medium text-ink-2 transition hover:border-brand/50 hover:text-brand lg:inline-flex">
+            <Users className="size-3.5 text-brand" /> Khách & Tự động
+          </Link>
           <Link href={`/dashboard/c/${c.id}/stats`} className="hidden h-8 items-center gap-1.5 rounded-xl border border-line bg-white px-3 text-[13px] font-medium text-ink-2 transition hover:border-ink-3/40 hover:text-ink xl:inline-flex">
             <BarChart3 className="size-3.5" /> Thống kê
           </Link>

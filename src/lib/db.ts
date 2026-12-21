@@ -107,10 +107,28 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS idx_temp_files_time ON temp_files(created_at)`,
   // v4 — platform settings (branding, homepage content)
   `CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL, updated_at BIGINT NOT NULL)`,
+  // v5 — automated guest invitation / batch card generation
+  `CREATE TABLE IF NOT EXISTS campaign_guests (
+    id TEXT PRIMARY KEY,
+    campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+    name TEXT NOT NULL DEFAULT '',
+    email TEXT NOT NULL DEFAULT '',
+    photo_url TEXT NOT NULL DEFAULT '',
+    fields TEXT NOT NULL DEFAULT '{}',
+    overrides TEXT NOT NULL DEFAULT '{}',
+    card_url TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'pending',
+    email_error TEXT,
+    emailed_at BIGINT,
+    source TEXT NOT NULL DEFAULT 'manual',
+    created_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_campaign_guests_camp ON campaign_guests(campaign_id, created_at DESC)`,
 ];
 
 /** Bump when SCHEMA changes; every statement above must stay idempotent. */
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
 
 type Sql = ReturnType<typeof postgres>;
 const g = globalThis as unknown as { __godaSql?: Sql; __godaReady?: Promise<void> };

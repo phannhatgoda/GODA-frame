@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Archive, BarChart3, ExternalLink, PenLine, RotateCcw, Trash2 } from "lucide-react";
+import { Archive, BarChart3, ExternalLink, PenLine, RotateCcw, Trash2, Users } from "lucide-react";
 import { api, Badge, useToast } from "./ui";
 import { statusBadge } from "./StatusBadge";
 
@@ -92,6 +92,7 @@ export function CampaignCard({
             {c.status !== "deleted" && (
               <>
                 <Link href={`/dashboard/c/${c.id}`} className="rounded-lg p-1.5 text-ink-3 transition hover:bg-surface-2 hover:text-ink" title="Chỉnh sửa"><PenLine className="size-4" /></Link>
+                <Link href={`/dashboard/c/${c.id}/guests`} className="rounded-lg p-1.5 text-ink-3 transition hover:bg-brand-50 hover:text-brand" title="Khách mời & Tự động gửi thiệp"><Users className="size-4" /></Link>
                 <Link href={`/dashboard/c/${c.id}/stats`} className="rounded-lg p-1.5 text-ink-3 transition hover:bg-surface-2 hover:text-ink" title="Thống kê"><BarChart3 className="size-4" /></Link>
                 <a href={`/f/${c.slug}`} target="_blank" className="rounded-lg p-1.5 text-ink-3 transition hover:bg-surface-2 hover:text-ink" title="Mở trang"><ExternalLink className="size-4" /></a>
               </>

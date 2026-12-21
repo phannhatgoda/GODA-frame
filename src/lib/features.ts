@@ -15,6 +15,7 @@ export interface Features {
   customDomain: boolean;
   embed: boolean;
   api: boolean;
+  batchAutomation: boolean;
 }
 
 export type FeatureKey = keyof Features;
@@ -23,7 +24,7 @@ export const FEATURE_GROUPS: { title: string; keys: FeatureKey[] }[] = [
   { title: "Hạn mức", keys: ["maxCampaigns", "maxStorageMB", "maxDomains"] },
   { title: "Sản phẩm", keys: ["invitation", "premiumTemplates", "removeBranding", "whiteLabel"] },
   { title: "AI", keys: ["aiFace", "aiBackground", "aiCaption"] },
-  { title: "Tích hợp & dữ liệu", keys: ["customDomain", "embed", "api", "exportCsv"] },
+  { title: "Tích hợp & dữ liệu", keys: ["customDomain", "embed", "api", "exportCsv", "batchAutomation"] },
 ];
 
 export const FEATURE_META: Record<FeatureKey, { label: string; hint: string; kind: "number" | "bool" }> = {
@@ -41,16 +42,17 @@ export const FEATURE_META: Record<FeatureKey, { label: string; hint: string; kin
   embed: { label: "Nhúng vào website", hint: "Mã iframe / widget cho landing page", kind: "bool" },
   api: { label: "API & API key", hint: "Lấy số liệu tự động qua REST API", kind: "bool" },
   exportCsv: { label: "Xuất dữ liệu CSV", hint: "Tải thống kê chi tiết", kind: "bool" },
+  batchAutomation: { label: "Tự động tạo & gửi thiệp", hint: "Nhập Google Sheet/Form, AI ghép cột, xuất ZIP & tự động gửi email", kind: "bool" },
 };
 
 export const ALL_FEATURES: Features = {
   maxCampaigns: 9999, maxStorageMB: 100000, maxDomains: 100, invitation: true, aiFace: true, aiBackground: true,
-  aiCaption: true, premiumTemplates: true, removeBranding: true, whiteLabel: true, exportCsv: true, customDomain: true, embed: true, api: true,
+  aiCaption: true, premiumTemplates: true, removeBranding: true, whiteLabel: true, exportCsv: true, customDomain: true, embed: true, api: true, batchAutomation: true,
 };
 
 export const NO_FEATURES: Features = {
   maxCampaigns: 0, maxStorageMB: 0, maxDomains: 0, invitation: false, aiFace: false, aiBackground: false,
-  aiCaption: false, premiumTemplates: false, removeBranding: false, whiteLabel: false, exportCsv: false, customDomain: false, embed: false, api: false,
+  aiCaption: false, premiumTemplates: false, removeBranding: false, whiteLabel: false, exportCsv: false, customDomain: false, embed: false, api: false, batchAutomation: false,
 };
 
 export interface PlanDef {
