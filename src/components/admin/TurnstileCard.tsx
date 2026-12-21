@@ -13,29 +13,53 @@ export function TurnstileCard({ initial, canEdit }: { initial: TurnstilePublic; 
   const [secretHint, setSecretHint] = useState(initial.secretHint);
   const [saving, setSaving] = useState(false);
 
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
-    if (enabled && (!siteKey.trim() || (!secretKey.trim() && !hasSecret))) {
-      toast("Vui lòng nhập đủ Site Key và Secret Key của Cloudflare Turnstile", "bad");
-      return;
+  const suspiciousSecret = Boolean(secretHint && /^http/i.test(secretHint));
+
+  async function persist(nextEnabled: boolean, customSecret?: string) {
+    const cleanSite = siteKey.trim();
+    const cleanSecret = (customSecret ?? secretKey).trim();
+
+    if (cleanSecret && /^https?:\/\//i.test(cleanSecret)) {
+      toast("Secret Key không được là đường link URL — hãy dán Secret Key bắt đầu bằng 0x4... từ Cloudflare Turnstile", "bad");
+      return false;
     }
+    if (nextEnabled && (!cleanSite || (!cleanSecret && !hasSecret))) {
+      toast("Vui lòng nhập đủ Site Key và Secret Key của Cloudflare Turnstile trước khi bật", "bad");
+      return false;
+    }
+
     setSaving(true);
     try {
       const res = await api<TurnstilePublic>("/api/admin/turnstile", {
         method: "PUT",
-        json: { enabled, siteKey, secretKey: secretKey || undefined },
+        json: { enabled: nextEnabled, siteKey: cleanSite, secretKey: cleanSecret || undefined },
       });
       setEnabled(res.enabled);
       setSiteKey(res.siteKey);
       setHasSecret(res.hasSecret);
       setSecretHint(res.secretHint);
       setSecretKey("");
-      toast(res.enabled ? "Đã bật bảo vệ chống bot Cloudflare Turnstile!" : "Đã lưu cấu hình chống bot");
+      toast(res.enabled ? "Đã lưu & bật bảo vệ chống bot Cloudflare Turnstile!" : "Đã lưu & tạm tắt Cloudflare Turnstile");
+      return true;
     } catch (err) {
       toast((err as Error).message, "bad");
+      return false;
     } finally {
       setSaving(false);
     }
+  }
+
+  async function handleToggle(next: boolean) {
+    setEnabled(next);
+    const ok = await persist(next);
+    if (!ok) setEnabled(!next);
+  }
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    // If user just pasted a new secret key while switch was off, auto-enable it for convenience
+    const nextEnabled = !enabled && siteKey.trim().length >= 8 && secretKey.trim().length >= 8 ? true : enabled;
+    await persist(nextEnabled);
   }
 
   return (
@@ -68,9 +92,15 @@ export function TurnstileCard({ initial, canEdit }: { initial: TurnstilePublic; 
           >
             Lấy key miễn phí <ExternalLink className="size-3" />
           </a>
-          <Switch checked={enabled} disabled={!canEdit} onChange={setEnabled} />
+          <Switch checked={enabled} disabled={!canEdit || saving} onChange={(v) => void handleToggle(v)} />
         </div>
       </div>
+
+      {suspiciousSecret && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+          ⚠️ Secret Key đang lưu (<code>{secretHint}</code>) có dạng đường link URL chứ không phải khoá Turnstile (bắt đầu bằng <code>0x4...</code>). Hãy dán lại đúng <b>Secret Key</b> từ Cloudflare rồi bấm Lưu.
+        </div>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Turnstile Site Key">
@@ -80,6 +110,7 @@ export function TurnstileCard({ initial, canEdit }: { initial: TurnstilePublic; 
             onChange={(e) => setSiteKey(e.target.value)}
             placeholder="0x4AAAAAAA..."
             className="font-mono text-xs"
+            autoComplete="off"
           />
         </Field>
         <Field
@@ -87,13 +118,14 @@ export function TurnstileCard({ initial, canEdit }: { initial: TurnstilePublic; 
           hint={hasSecret ? `Đã lưu (${secretHint}) — bỏ trống nếu không đổi` : "Mã hoá AES-256 trên máy chủ"}
         >
           <Input
-            type="password"
+            type="text"
             disabled={!canEdit}
             value={secretKey}
             onChange={(e) => setSecretKey(e.target.value)}
-            placeholder={hasSecret ? "•••••••• (đã lưu)" : "0x4AAAAAAA..."}
+            placeholder={hasSecret ? "Để trống nếu giữ nguyên key cũ, hoặc dán 0x4... mới" : "0x4AAAAAAA..."}
             className="font-mono text-xs"
-            autoComplete="new-password"
+            autoComplete="off"
+            spellCheck={false}
           />
         </Field>
       </div>
