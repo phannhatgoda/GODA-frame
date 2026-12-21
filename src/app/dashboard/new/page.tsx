@@ -7,11 +7,19 @@ export const metadata = { title: "Tạo chiến dịch" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ starter?: string }> }) {
   const [u, sp, starters] = await Promise.all([requireUser(), searchParams, getStarterTemplates()]);
-  const starter = sp.starter ? starters.find((s) => s.id === sp.starter) : undefined;
   return (
     <>
-      <PageHeader title="Tạo chiến dịch mới" desc="Ba bước đơn giản — mọi thứ đều chỉnh lại được sau." />
-      <NewCampaign canInvite={u.perms.invitation} premium={u.perms.premiumTemplates} canAiCreator={u.perms.aiCreator} starter={starter} />
+      <PageHeader
+        title="Tạo chiến dịch mới"
+        desc="Chọn mẫu thiết kế sẵn hoặc tải file của bạn lên — mọi chữ, màu và bố cục đều tuỳ biến được ngay trong Studio."
+      />
+      <NewCampaign
+        canInvite={u.perms.invitation}
+        premium={u.perms.premiumTemplates}
+        canAiCreator={u.perms.aiCreator}
+        starters={starters}
+        initialStarterId={sp.starter}
+      />
     </>
   );
 }
