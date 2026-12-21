@@ -199,19 +199,36 @@ export function SharedDomainsCard({
                     </button>
                   </div>
                   {st && (
-                    <div className="mt-1.5 flex items-center gap-1.5 text-[11px]">
-                      {st.dns.routeOk ? (
-                        <CheckCircle2 className="size-3.5 shrink-0 text-ok" />
-                      ) : (
-                        <XCircle className="size-3.5 shrink-0 text-amber-600" />
+                    <div className="mt-1.5 space-y-1 text-[11px]">
+                      <div className="flex items-start gap-1.5">
+                        {st.dns.routeOk && st.vercel.ok && st.platform?.verified !== false ? (
+                          <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-ok" />
+                        ) : (
+                          <XCircle className="mt-0.5 size-3.5 shrink-0 text-amber-600" />
+                        )}
+                        <span className="text-ink-2">
+                          {!st.dns.routeOk
+                            ? "Chưa nhận thấy bản ghi DNS. Sau khi trỏ, đợi 5–15 phút rồi bấm Kiểm tra DNS."
+                            : !st.vercel.ok
+                              ? st.vercel.message && st.vercel.message !== "manual"
+                                ? st.vercel.message
+                                : "DNS đã trỏ đúng. Hãy thêm tên miền này trong Vercel → Project Settings → Domains (đúng project đang chạy hệ thống) để cấp HTTPS."
+                              : st.platform?.verified === false
+                                ? "Tên miền đã có trên Vercel nhưng đang chờ xác minh TXT (_vercel) để cấp HTTPS."
+                                : "DNS đã trỏ đúng & đã xác minh trên Vercel."}
+                        </span>
+                      </div>
+                      {st.platform?.challenges && st.platform.challenges.length > 0 && (
+                        <div className="rounded-md bg-amber-50 p-2 text-[11px] text-amber-900">
+                          <div className="font-semibold">Bản ghi xác minh Vercel yêu cầu:</div>
+                          {st.platform.challenges.map((ch, idx) => (
+                            <div key={idx} className="mt-1 flex flex-wrap items-center justify-between gap-2 font-mono">
+                              <span>{ch.type} · {ch.domain} → {ch.value}</span>
+                              <button type="button" onClick={() => copy(ch.value)} className="text-brand hover:underline">Chép</button>
+                            </div>
+                          ))}
+                        </div>
                       )}
-                      <span className="text-ink-2">
-                        {st.dns.routeOk
-                          ? st.vercel.ok
-                            ? "DNS đã trỏ đúng & đã gắn vào Vercel."
-                            : "DNS đã trỏ đúng. Nhớ thêm tên miền này trong Vercel → Project Settings → Domains để cấp HTTPS."
-                          : "Chưa nhận thấy bản ghi DNS. Sau khi trỏ, đợi 5–15 phút rồi bấm Kiểm tra DNS."}
-                      </span>
                     </div>
                   )}
                 </div>

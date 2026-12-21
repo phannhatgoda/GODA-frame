@@ -84,7 +84,13 @@ export async function vercelAddDomain(host: string): Promise<{ ok: boolean; mess
   });
   if (r.ok) return { ok: true };
   const j = (await r.json().catch(() => ({}))) as { error?: { code?: string; message?: string } };
-  if (j.error?.code === "domain_already_in_use" || j.error?.code === "domain_already_exists") return { ok: true };
+  if (j.error?.code === "domain_already_exists") return { ok: true };
+  if (j.error?.code === "domain_already_in_use") {
+    return {
+      ok: false,
+      message: "Tên miền này đang được gắn ở một project/tài khoản Vercel khác. Hãy gỡ khỏi project cũ rồi thêm vào đúng project Vercel đang chạy hệ thống.",
+    };
+  }
   return { ok: false, message: j.error?.message || `Vercel ${r.status}` };
 }
 
