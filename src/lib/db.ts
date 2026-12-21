@@ -125,10 +125,46 @@ const SCHEMA = [
     updated_at BIGINT NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS idx_campaign_guests_camp ON campaign_guests(campaign_id, created_at DESC)`,
+  // v6 — auditable, order-based checkout. Existing users/plans remain unchanged.
+  `CREATE TABLE IF NOT EXISTS billing_orders (
+    id TEXT PRIMARY KEY,
+    order_code TEXT NOT NULL UNIQUE,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    plan_id TEXT NOT NULL,
+    product_code TEXT NOT NULL DEFAULT 'frame',
+    amount_vnd BIGINT NOT NULL CHECK (amount_vnd > 0),
+    currency TEXT NOT NULL DEFAULT 'VND',
+    provider TEXT NOT NULL DEFAULT 'sepay',
+    transfer_content TEXT NOT NULL UNIQUE,
+    status TEXT NOT NULL DEFAULT 'pending',
+    created_at BIGINT NOT NULL,
+    expires_at BIGINT NOT NULL,
+    paid_at BIGINT
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_billing_orders_user_created ON billing_orders(user_id, created_at DESC)`,
+  `CREATE INDEX IF NOT EXISTS idx_billing_orders_status_expiry ON billing_orders(status, expires_at)`,
+  `CREATE TABLE IF NOT EXISTS billing_payments (
+    id TEXT PRIMARY KEY,
+    provider TEXT NOT NULL,
+    provider_transaction_id TEXT NOT NULL,
+    order_id TEXT REFERENCES billing_orders(id) ON DELETE SET NULL,
+    amount_vnd BIGINT NOT NULL,
+    status TEXT NOT NULL,
+    gateway TEXT,
+    transaction_date TEXT,
+    reference_code TEXT,
+    account_number TEXT,
+    transfer_content TEXT NOT NULL DEFAULT '',
+    payload TEXT NOT NULL DEFAULT '{}',
+    received_at BIGINT NOT NULL,
+    processed_at BIGINT,
+    UNIQUE(provider, provider_transaction_id)
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_billing_payments_order ON billing_payments(order_id, received_at DESC)`,
 ];
 
 /** Bump when SCHEMA changes; every statement above must stay idempotent. */
-const SCHEMA_VERSION = 5;
+const SCHEMA_VERSION = 6;
 
 type Sql = ReturnType<typeof postgres>;
 const g = globalThis as unknown as { __godaSql?: Sql; __godaReady?: Promise<void> };
@@ -222,6 +258,23 @@ export async function one<T = Row>(q: string, args: Param[] = []): Promise<T | n
 export async function run(q: string, args: Param[] = []) {
   await ready();
   return sql().unsafe(toPg(q), args as never[]);
+}
+
+/**
+ * Execute a group of statements atomically. The callback receives a transaction-
+ * scoped query helper; it cannot accidentally fall back to the global pool.
+ */
+export type TransactionQuery = <T = Row>(q: string, args?: Param[]) => Promise<T[]>;
+
+export async function transaction<T>(work: (query: TransactionQuery) => Promise<T>): Promise<T> {
+  await ready();
+  return sql().begin(async (tx) => {
+    const query: TransactionQuery = async <T = Row>(q: string, args: Param[] = []) => {
+      const rows = await tx.unsafe(toPg(q), args as never[]);
+      return rows.map((r) => ({ ...r }) as T);
+    };
+    return work(query);
+  });
 }
 
 export async function audit(actorId: string | null, action: string, target?: string, detail?: unknown) {
