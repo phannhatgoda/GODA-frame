@@ -28,7 +28,13 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
         const i = new Image();
         i.crossOrigin = "anonymous";
         i.decoding = "async";
-        i.onload = () => resolve(i);
+        i.onload = () => {
+          if (typeof i.decode === "function") {
+            i.decode().catch(() => {}).finally(() => resolve(i));
+          } else {
+            resolve(i);
+          }
+        };
         i.onerror = () => {
           imgCache.delete(src);
           reject(new Error("Không tải được ảnh: " + src));

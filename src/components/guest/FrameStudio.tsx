@@ -176,17 +176,30 @@ export function FrameStudio({
   const scale = size.w / cfg.width; // css px per frame px
 
   useEffect(() => {
+    let alive = true;
     setFrameErr(false);
-    if (!cfg.frameUrl) return setFrame(null);
-    loadImage(cfg.frameUrl).then(setFrame).catch(() => setFrameErr(true));
+    if (!cfg.frameUrl) {
+      setFrame(null);
+      return;
+    }
+    loadImage(cfg.frameUrl)
+      .then((img) => {
+        if (alive) setFrame(img);
+      })
+      .catch(() => {
+        if (alive) setFrameErr(true);
+      });
+    return () => {
+      alive = false;
+    };
   }, [cfg.frameUrl]);
 
   useEffect(() => {
     const c = canvasRef.current;
-    if (!c) return;
+    if (!c || size.w <= 0 || size.h <= 0) return;
     const id = requestAnimationFrame(() => render(c.getContext("2d")!, ecfg, { frame, photo, values }));
     return () => cancelAnimationFrame(id);
-  }, [ecfg, frame, photo, values, fontsReady, editing]);
+  }, [ecfg, frame, photo, values, fontsReady, editing, size.w, size.h]);
 
   const flash = useCallback((t: string) => {
     setHint(t);

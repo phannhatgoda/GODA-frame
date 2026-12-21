@@ -72,8 +72,21 @@ export function FramePlacer({ cfg, onChange, selected, onSelect }: { cfg: FrameC
   }, []);
 
   useEffect(() => {
-    if (!cfg.frameUrl) return setFrame(null);
-    loadImage(cfg.frameUrl).then(setFrame).catch(() => setFrame(null));
+    let alive = true;
+    if (!cfg.frameUrl) {
+      setFrame(null);
+      return;
+    }
+    loadImage(cfg.frameUrl)
+      .then((img) => {
+        if (alive) setFrame(img);
+      })
+      .catch(() => {
+        if (alive) setFrame(null);
+      });
+    return () => {
+      alive = false;
+    };
   }, [cfg.frameUrl]);
 
   // load the web fonts used by text fields, then re-render
