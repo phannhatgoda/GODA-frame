@@ -401,7 +401,7 @@ export function InteractiveDemo({
             )}
           </div>
 
-          <div className="inline-flex w-full rounded-2xl border border-line bg-white p-1.5 shadow-soft sm:w-auto">
+          <div className="scrollbar-none flex w-full gap-1 overflow-x-auto rounded-2xl border border-line bg-white p-1.5 shadow-soft sm:inline-flex sm:w-auto sm:gap-0">
             {[
               { id: "avatar" as const, icon: UserRoundCheck, label: "Frame Avatar AI" },
               { id: "invitation" as const, icon: Mail, label: "Thiệp mời" },
@@ -415,11 +415,11 @@ export function InteractiveDemo({
                   setTab(t.id);
                 }}
                 className={cx(
-                  "flex flex-1 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-[13px] font-medium transition sm:flex-initial",
+                  "flex shrink-0 flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-[12px] font-medium transition sm:flex-initial sm:gap-2 sm:px-3.5 sm:text-[13px]",
                   tab === t.id ? "bg-ink text-white shadow-sm" : "text-ink-2 hover:bg-canvas hover:text-ink",
                 )}
               >
-                <t.icon className="size-4" />
+                <t.icon className="size-3.5 shrink-0 sm:size-4" />
                 {t.label}
               </button>
             ))}
@@ -429,9 +429,9 @@ export function InteractiveDemo({
         {/* Demo Stage */}
         <div className="mt-10 overflow-hidden rounded-[26px] border border-line bg-white shadow-lift">
           {tab === "avatar" && (
-            <div className="grid lg:grid-cols-[1.05fr_0.95fr]">
+            <div className="grid min-w-0 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
               {/* Live visual canvas */}
-              <div className="relative flex flex-col items-center justify-center border-b border-line bg-surface-2 p-8 sm:p-10 lg:border-b-0 lg:border-r">
+              <div className="relative flex min-w-0 flex-col items-center justify-center border-b border-line bg-surface-2 p-6 sm:p-10 lg:border-b-0 lg:border-r">
                 <span aria-hidden className="pointer-events-none absolute left-4 top-4 size-4 border-l-[1.5px] border-t-[1.5px] border-ink/25" />
                 <span aria-hidden className="pointer-events-none absolute right-4 top-4 size-4 border-r-[1.5px] border-t-[1.5px] border-ink/25" />
                 <span aria-hidden className="pointer-events-none absolute bottom-4 left-4 size-4 border-b-[1.5px] border-l-[1.5px] border-ink/25" />
@@ -610,8 +610,8 @@ export function InteractiveDemo({
           )}
 
           {tab === "invitation" && (
-            <div className="grid lg:grid-cols-[1.05fr_0.95fr]">
-              <div className="relative flex items-center justify-center border-b border-line bg-surface-2 p-8 sm:p-10 lg:border-b-0 lg:border-r">
+            <div className="grid min-w-0 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+              <div className="relative flex min-w-0 items-center justify-center border-b border-line bg-surface-2 p-6 sm:p-10 lg:border-b-0 lg:border-r">
                 <div className="relative aspect-[4/5] w-full max-w-[300px] overflow-hidden rounded-[22px] border border-line bg-[#FBF7F0] shadow-lift">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/samples/invitation-classic.svg" alt="Thiệp mời mẫu" className="size-full object-cover" />
@@ -718,8 +718,8 @@ export function InteractiveDemo({
           )}
 
           {tab === "ai" && (
-            <div className="grid lg:grid-cols-[1fr_1fr]">
-              <div className="flex flex-col justify-between border-b border-line p-6 sm:p-8 lg:border-b-0 lg:border-r">
+            <div className="grid min-w-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+              <div className="flex min-w-0 flex-col justify-between border-b border-line p-6 sm:p-8 lg:border-b-0 lg:border-r">
                 <div className="space-y-5">
                   <div>
                     <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand">

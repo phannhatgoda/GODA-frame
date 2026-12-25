@@ -259,23 +259,23 @@ export function HomeView({
                       className="studio-grid pointer-events-none absolute inset-0 -z-10"
                       style={{ maskImage: "radial-gradient(75% 65% at 50% 35%, black 35%, transparent 100%)", WebkitMaskImage: "radial-gradient(75% 65% at 50% 35%, black 35%, transparent 100%)" }}
                     />
-                    <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-14 sm:px-6 lg:grid-cols-[1.12fr_0.88fr] lg:gap-16 lg:pb-24 lg:pt-20">
-                      <div className="animate-in">
+                    <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-10 sm:px-6 sm:gap-12 sm:pb-20 sm:pt-14 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:gap-16 lg:pb-24 lg:pt-20">
+                      <div className="min-w-0 animate-in">
                         {s.badge && (
-                          <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1 text-xs font-medium text-ink-2 shadow-[0_1px_2px_rgb(17_17_16/.04)]">
-                            <span className="size-1.5 rounded-full bg-brand" />
-                            {s.badge}
+                          <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-line bg-white px-3 py-1 text-xs font-medium text-ink-2 shadow-[0_1px_2px_rgb(17_17_16/.04)]">
+                            <span className="size-1.5 shrink-0 rounded-full bg-brand" />
+                            <span className="truncate">{s.badge}</span>
                           </span>
                         )}
-                        <h1 className="mt-6 text-[38px] font-bold leading-[1.06] tracking-[-0.032em] text-ink sm:text-[52px] lg:text-[56px]">
+                        <h1 className="mt-5 break-words text-[32px] font-bold leading-[1.1] tracking-[-0.03em] text-ink sm:mt-6 sm:text-[52px] sm:leading-[1.06] sm:tracking-[-0.032em] lg:text-[56px]">
                           <Highlight text={s.title} word={s.highlight} />
                         </h1>
                         {s.subtitle && (
-                          <p className="mt-5 max-w-[46ch] text-[16.5px] leading-[1.65] text-ink-2 sm:text-[17.5px]">
+                          <p className="mt-4 max-w-[46ch] text-[15.5px] leading-[1.65] text-ink-2 sm:mt-5 sm:text-[17.5px]">
                             {s.subtitle}
                           </p>
                         )}
-                        <div className="mt-8 flex flex-wrap items-center gap-3">
+                        <div className="mt-7 flex flex-wrap items-center gap-3 sm:mt-8">
                           {s.ctaPrimary && (
                             <Link
                               href={href(true)}
@@ -293,19 +293,19 @@ export function HomeView({
                             </a>
                           )}
                         </div>
-                        <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line/80 pt-5 text-[13px] text-ink-3">
+                        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line/80 pt-5 text-[13px] text-ink-3 sm:mt-9">
                           <span className="flex items-center gap-2">
-                            <ShieldCheck className="size-4 text-ok" />
+                            <ShieldCheck className="size-4 shrink-0 text-ok" />
                             {portal ? "Ảnh xử lý ngay trên máy bạn" : "Ảnh xử lý tại chỗ, không lưu server"}
                           </span>
                           <span className="flex items-center gap-2">
-                            <Users className="size-4 text-ink-2" />
+                            <Users className="size-4 shrink-0 text-ink-2" />
                             Mở bằng link, không cần cài app
                           </span>
                         </div>
                       </div>
 
-                      <div className="relative mx-auto w-full max-w-[430px]">
+                      <div className="relative mx-auto w-full min-w-0 max-w-[430px]">
                         {s.image || (portal && campaigns[0]) ? (
                           <div className="relative rounded-[28px] border border-line bg-white p-3 shadow-lift animate-pop">
                             <ViewfinderCorners className="border-ink/20" />

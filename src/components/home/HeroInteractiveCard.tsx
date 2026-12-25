@@ -428,52 +428,57 @@ export function HeroInteractiveCard({
     <div
       ref={rootRef}
       className={cx(
-        "relative mx-auto w-full max-w-[430px]",
+        "relative mx-auto w-full min-w-0 max-w-[430px]",
         inView ? "hero-card-in" : "opacity-0",
       )}
     >
-      <div className="relative rounded-[28px] border border-line bg-white p-4 shadow-lift">
-        {/* Top link bar — real clickable subdomain link + Hot tagline + copy button */}
-        <div className="flex items-center justify-between gap-2 pb-3.5">
-          <div className="flex min-w-0 flex-1 items-center gap-1.5">
-            {campaign?.isHot && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gradient-to-r from-orange-500 to-rose-600 px-2.5 py-1 text-[10.5px] font-bold text-white shadow-xs">
+      <div className="relative overflow-hidden rounded-[24px] border border-line bg-white p-3 shadow-lift sm:rounded-[28px] sm:p-4">
+        {/* Top link bar — optional Hot tagline + full-width clickable subdomain link & copy button */}
+        <div className="space-y-2 pb-3 sm:pb-3.5">
+          {campaign?.isHot && (
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gradient-to-r from-orange-500 to-rose-600 px-2.5 py-0.5 text-[10.5px] font-bold text-white shadow-xs">
                 <Flame className="size-3 fill-amber-200 text-amber-200" />
                 Frame đang Hot
               </span>
-            )}
+              {campaign.title && (
+                <span className="min-w-0 truncate text-[11px] font-medium text-ink-3">{campaign.title}</span>
+              )}
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-2">
             <a
               href={editable ? undefined : linkHref}
               target={slug && !editable ? "_blank" : undefined}
               rel={slug && !editable ? "noopener noreferrer" : undefined}
-              className="group flex min-w-0 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1 text-[11.5px] font-medium text-ink-2 transition hover:border-brand/50 hover:text-brand"
+              className="group flex min-w-0 flex-1 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1 text-[11px] font-medium text-ink-2 transition hover:border-brand/50 hover:text-brand sm:text-[11.5px]"
               title={slug ? `Mở chiến dịch ${campaign?.title || slug}` : "Tạo trang frame của bạn"}
             >
               <span className="size-1.5 shrink-0 rounded-full bg-ok" />
-              <span className="truncate">{displayUrl}</span>
+              <span className="min-w-0 truncate">{displayUrl}</span>
               {slug && <ExternalLink className="size-3 shrink-0 opacity-50 transition group-hover:opacity-100" />}
             </a>
+            <button
+              type="button"
+              onClick={copyLink}
+              title="Sao chép đường dẫn"
+              className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-canvas text-ink-3 transition hover:border-brand/40 hover:text-brand"
+            >
+              {copied ? <Check className="size-3.5 text-ok" /> : <Link2 className="size-3.5" />}
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={copyLink}
-            title="Sao chép đường dẫn"
-            className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-canvas text-ink-3 transition hover:border-brand/40 hover:text-brand"
-          >
-            {copied ? <Check className="size-3.5 text-ok" /> : <Link2 className="size-3.5" />}
-          </button>
         </div>
 
         {/* Interactive real canvas stage */}
-        <div className="relative overflow-hidden rounded-[20px] border border-line-subtle bg-surface-2 p-5">
-          <span aria-hidden className="pointer-events-none absolute left-3 top-3 size-3.5 rounded-tl-[2px] border-l-[1.5px] border-t-[1.5px] border-ink/25" />
-          <span aria-hidden className="pointer-events-none absolute right-3 top-3 size-3.5 rounded-tr-[2px] border-r-[1.5px] border-t-[1.5px] border-ink/25" />
-          <span aria-hidden className="pointer-events-none absolute bottom-3 left-3 size-3.5 rounded-bl-[2px] border-b-[1.5px] border-l-[1.5px] border-ink/25" />
-          <span aria-hidden className="pointer-events-none absolute bottom-3 right-3 size-3.5 rounded-br-[2px] border-b-[1.5px] border-r-[1.5px] border-ink/25" />
+        <div className="relative overflow-hidden rounded-[18px] border border-line-subtle bg-surface-2 p-3.5 sm:rounded-[20px] sm:p-5">
+          <span aria-hidden className="pointer-events-none absolute left-2.5 top-2.5 size-3 rounded-tl-[2px] border-l-[1.5px] border-t-[1.5px] border-ink/25 sm:left-3 sm:top-3 sm:size-3.5" />
+          <span aria-hidden className="pointer-events-none absolute right-2.5 top-2.5 size-3 rounded-tr-[2px] border-r-[1.5px] border-t-[1.5px] border-ink/25 sm:right-3 sm:top-3 sm:size-3.5" />
+          <span aria-hidden className="pointer-events-none absolute bottom-2.5 left-2.5 size-3 rounded-bl-[2px] border-b-[1.5px] border-l-[1.5px] border-ink/25 sm:bottom-3 sm:left-3 sm:size-3.5" />
+          <span aria-hidden className="pointer-events-none absolute bottom-2.5 right-2.5 size-3 rounded-br-[2px] border-b-[1.5px] border-r-[1.5px] border-ink/25 sm:bottom-3 sm:right-3 sm:size-3.5" />
 
           <div
             className={cx(
-              "relative mx-auto w-[86%] overflow-hidden rounded-2xl shadow-[0_8px_24px_rgb(17_17_16/.10)] transition-transform",
+              "relative mx-auto w-full max-w-[290px] overflow-hidden rounded-2xl shadow-[0_8px_24px_rgb(17_17_16/.10)] transition-transform sm:w-[86%] sm:max-w-none",
               animateCue && "hero-breathe",
             )}
             style={{ aspectRatio: `${baseCfg.width} / ${baseCfg.height}` }}
@@ -557,14 +562,14 @@ export function HeroInteractiveCard({
         </div>
 
         {/* 3 Real Interactive Feature Pills (with staggered attention bounce on scroll-in) */}
-        <div className="mt-3.5 grid grid-cols-3 gap-2 text-center text-[11.5px] font-medium text-ink-2">
+        <div className="mt-3 grid grid-cols-3 gap-1.5 text-center text-[10.5px] font-medium text-ink-2 sm:mt-3.5 sm:gap-2 sm:text-[11.5px]">
           <button
             type="button"
             disabled={busyAi !== null}
             onClick={handleFaceClick}
             style={animateCue ? { animationDelay: "0.2s" } : undefined}
             className={cx(
-              "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2 py-2 transition hover:border-brand/50 hover:bg-white hover:text-ink active:scale-[0.97]",
+              "inline-flex min-w-0 cursor-pointer items-center justify-center gap-1 overflow-hidden rounded-xl border px-1.5 py-2 transition hover:border-brand/50 hover:bg-white hover:text-ink active:scale-[0.97] sm:gap-1.5 sm:px-2",
               faceDone ? "border-brand bg-brand-50/60 text-brand" : "border-line bg-canvas",
               animateCue && "hero-chip-bounce",
             )}
@@ -579,7 +584,7 @@ export function HeroInteractiveCard({
             onClick={handleBgClick}
             style={animateCue ? { animationDelay: "0.75s" } : undefined}
             className={cx(
-              "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2 py-2 transition hover:border-brand/50 hover:bg-white hover:text-ink active:scale-[0.97]",
+              "inline-flex min-w-0 cursor-pointer items-center justify-center gap-1 overflow-hidden rounded-xl border px-1.5 py-2 transition hover:border-brand/50 hover:bg-white hover:text-ink active:scale-[0.97] sm:gap-1.5 sm:px-2",
               bgIdx > 0 ? "border-brand bg-brand-50/60 text-brand" : "border-line bg-canvas",
               animateCue && "hero-chip-bounce",
             )}
@@ -593,7 +598,7 @@ export function HeroInteractiveCard({
             onClick={handleTextClick}
             style={animateCue ? { animationDelay: "1.3s" } : undefined}
             className={cx(
-              "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2 py-2 transition hover:border-brand/50 hover:bg-white hover:text-ink active:scale-[0.97]",
+              "inline-flex min-w-0 cursor-pointer items-center justify-center gap-1 overflow-hidden rounded-xl border px-1.5 py-2 transition hover:border-brand/50 hover:bg-white hover:text-ink active:scale-[0.97] sm:gap-1.5 sm:px-2",
               textOpen || customText.trim() ? "border-brand bg-brand-50/60 text-brand" : "border-line bg-canvas",
               animateCue && "hero-chip-bounce",
             )}

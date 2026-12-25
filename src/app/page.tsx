@@ -130,11 +130,8 @@ export default async function Home() {
     } catch {}
   }
 
-  // Prefer khunghinh.app subdomain format whenever available in sharedDomains or when visiting khunghinh.app
-  const subdomainDomain =
-    kh || (site.sharedDomains || []).some((d) => d.toLowerCase() === "khunghinh.app")
-      ? "khunghinh.app"
-      : "frame.goda.media";
+  // Always use khunghinh.app subdomain format (built-in wildcard shared domain across the platform)
+  const subdomainDomain = "khunghinh.app";
 
   return (
     <>
